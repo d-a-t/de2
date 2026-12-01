@@ -519,8 +519,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   </div>
 
   <div class="status">
-    <div id="state">READY // BAR-SYNCED METER &amp; DAMPENED TEMPO</div>
-    <div id="sensor">FEED + SELECT* LINKED // SHIFT-GUARDED</div>
+    <div id="state">READY</div>
   </div>
 </div>
 <script>
@@ -1409,6 +1408,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             st.textContent = [
                 "#formica-left-tip{position:fixed;top:180px;z-index:96;pointer-events:none;width:8px;overflow:hidden;background:linear-gradient(225deg,rgba(19,23,34,.98),rgba(11,14,20,.99));border:2px solid #00f5ff;border-right:none;box-shadow:-4px 4px 0 #ff007f;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);opacity:.78;transition:width .24s cubic-bezier(.22,1,.36,1),top .16s ease-out,opacity .18s ease;font-family:'Space Mono','Courier New',monospace;}",
                 "#formica-left-tip.open{opacity:1;}",
+                "#formica-left-tip.right{border-left:none;border-right:2px solid #00f5ff;box-shadow:4px 4px 0 #ff007f;background:linear-gradient(135deg,rgba(19,23,34,.98),rgba(11,14,20,.99));clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);}",
                 "#formica-left-tip.narrow{opacity:0;border-right:2px solid #00f5ff;}",
                 "#formica-left-tip.narrow.open{opacity:1;}",
                 "#formica-left-tip .ftip-tray{display:flex;align-items:stretch;width:234px;}",
@@ -1456,12 +1456,21 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         if (!bar) return;
         const rect = getDeckRect();
         const winW = window.parent.innerWidth || 1280;
+        const rightSpace = winW - rect.right;
         const fitsLeft = rect.left >= 165;
-        const targetW = fitsLeft ? Math.min(234, Math.floor(rect.left - 8)) : 226;
-        bar.classList.toggle("narrow", !fitsLeft);
+        const fitsRight = !fitsLeft && rightSpace >= 165;
+        const targetW = fitsLeft
+            ? Math.min(234, Math.floor(rect.left - 8))
+            : (fitsRight ? Math.min(234, Math.floor(rightSpace - 8)) : 226);
+        bar.classList.toggle("right", fitsRight);
+        bar.classList.toggle("narrow", !fitsLeft && !fitsRight);
         if (fitsLeft) {
             bar.style.left = "auto";
             bar.style.right = Math.round(winW - rect.left) + "px";
+            bar.style.width = (isOpen ? targetW : 8) + "px";
+        } else if (fitsRight) {
+            bar.style.right = "auto";
+            bar.style.left = Math.round(rect.right) + "px";
             bar.style.width = (isOpen ? targetW : 8) + "px";
         } else {
             bar.style.right = "auto";
