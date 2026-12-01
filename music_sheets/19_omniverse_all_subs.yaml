@@ -1,0 +1,158 @@
+id: omniverse_all_subs
+title: Omniverse Signal
+artist: Formicapunk All-Band
+mood: lofi
+subreddits:
+- all
+bpm: 92
+meter: 4/4
+swing: 0.05
+cutoff: 1200
+arp_mode: pingpong
+instruments:
+  pad: warm_pad
+  bass: fm_pluck
+  keys: felt_piano
+  melody: marimba_bell
+drums:
+  kicks:
+  - 0
+  - 6
+  - 10
+  snares:
+  - 4
+  - 12
+  hats:
+  - 0
+  - 2
+  - 4
+  - 6
+  - 8
+  - 10
+  - 12
+  - 14
+bars:
+- name: Cmaj9
+  bass: C2
+  pad:
+  - C3
+  - E3
+  - G3
+  - B3
+  - D4
+  keys:
+  - G4
+  - B4
+  - C5
+  - D5
+  - E5
+  melody:
+  - E5
+  - null
+  - D5
+  - null
+  - B4
+  - G4
+  - null
+  - C5
+  - null
+  - D5
+  - E5
+  - null
+  - G5
+  - null
+  - D5
+  - null
+- name: Am9
+  bass: A1
+  pad:
+  - A2
+  - C3
+  - E3
+  - G3
+  - B3
+  keys:
+  - E4
+  - G4
+  - A4
+  - B4
+  - C5
+  melody:
+  - C5
+  - null
+  - B4
+  - null
+  - A4
+  - E4
+  - null
+  - G4
+  - null
+  - A4
+  - B4
+  - null
+  - E5
+  - null
+  - B4
+  - null
+- name: Fmaj9
+  bass: F1
+  pad:
+  - F2
+  - A2
+  - C3
+  - E3
+  - G3
+  keys:
+  - C4
+  - E4
+  - F4
+  - G4
+  - A4
+  melody:
+  - A4
+  - null
+  - G4
+  - null
+  - E4
+  - C4
+  - null
+  - F4
+  - null
+  - G4
+  - A4
+  - null
+  - C5
+  - null
+  - G4
+  - null
+- name: G6add9
+  bass: G1
+  pad:
+  - G2
+  - B2
+  - D3
+  - E3
+  - A3
+  keys:
+  - D4
+  - E4
+  - G4
+  - A4
+  - B4
+  melody:
+  - B4
+  - null
+  - A4
+  - null
+  - G4
+  - D4
+  - null
+  - E4
+  - null
+  - G4
+  - A4
+  - null
+  - D5
+  - null
+  - B4
+  - null
