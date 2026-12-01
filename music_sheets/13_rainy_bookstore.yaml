@@ -12,6 +12,11 @@ meter: 3/4
 swing: 0.05
 cutoff: 740
 arp_mode: random
+instruments:
+  pad: organ_swell
+  bass: upright_warm
+  keys: rhodes_ep
+  melody: marimba_bell
 drums:
   kicks:
   - 0

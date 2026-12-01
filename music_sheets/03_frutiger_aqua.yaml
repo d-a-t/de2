@@ -12,6 +12,11 @@ meter: 6/8
 swing: 0.02
 cutoff: 1400
 arp_mode: up
+instruments:
+  pad: glass_choir
+  bass: fm_pluck
+  keys: bell_fm
+  melody: flute_air
 drums:
   kicks:
   - 0

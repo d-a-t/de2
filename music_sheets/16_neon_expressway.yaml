@@ -12,6 +12,11 @@ meter: 4/4
 swing: 0.02
 cutoff: 2100
 arp_mode: up
+instruments:
+  pad: tape_strings
+  bass: tape_bass
+  keys: pluck_harp
+  melody: soft_lead
 drums:
   kicks:
   - 0

@@ -31,10 +31,10 @@ body {
     inset: 0;
     pointer-events: none;
     z-index: 5;
-    background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 0, 0, .20) 2px 3px);
+    background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0, 0, 0, .18) 2px 3px);
 }
 .hz {
-    height: 8px;
+    height: 6px;
     background: repeating-linear-gradient(135deg, #00f5ff 0 8px, #0b0e14 8px 16px);
     margin-bottom: 8px;
 }
@@ -49,7 +49,7 @@ body {
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
-    padding-bottom: 6px;
+    padding-bottom: 5px;
     border-bottom: 1px solid #343d55;
 }
 .display {
@@ -57,7 +57,7 @@ body {
     justify-content: space-between;
     align-items: flex-end;
     gap: 8px;
-    padding: 5px 0 4px;
+    padding: 6px 0 5px;
 }
 .display strong {
     display: block;
@@ -74,15 +74,13 @@ body {
 }
 .readout {
     text-align: right;
-    line-height: 1.55;
+    line-height: 1.5;
     color: #b9c3d8;
     font-size: 10px;
 }
 .readout b { color: #ffe600; }
 
-.meter-wrap {
-    margin-bottom: 7px;
-}
+.meter-wrap { margin-bottom: 7px; }
 .meter-head {
     display: flex;
     justify-content: space-between;
@@ -110,51 +108,127 @@ body {
     background: linear-gradient(90deg, #00f5ff, #ffe600);
 }
 
+.transport {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 6px;
+    margin-bottom: 7px;
+}
+.transport button {
+    padding: 7px 6px;
+    font-size: 13px;
+}
+.vol-bar {
+    background: rgba(11, 14, 20, .72);
+    border: 1px solid #2e364f;
+    padding: 5px 8px;
+    margin-bottom: 7px;
+}
+
+.group {
+    background: rgba(11, 14, 20, .62);
+    border: 1px solid #2e364f;
+    border-left: 3px solid #00f5ff;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+}
+.group.tempo { border-left-color: #ffe600; }
+.group.react { border-left-color: #ff007f; }
+.group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    padding-bottom: 3px;
+    border-bottom: 1px dashed #2e364f;
+}
+.group-title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    color: #00f5ff;
+}
+.group.tempo .group-title { color: #ffe600; }
+.group.react .group-title { color: #ff007f; }
+.group-sub {
+    font-size: 9px;
+    color: #8c95ad;
+}
+
 .control {
     padding: 4px 0;
-    border-top: 1px solid #2e364f;
+}
+.control + .control {
+    border-top: 1px solid rgba(46, 54, 79, .55);
 }
 .control-head {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 3px;
+    margin-bottom: 2px;
     font-size: 10px;
 }
-.control-head span:last-child { color: #ffe600; font-weight: 700; }
+.control-head label, .control-head > span:first-child {
+    color: #dfe4f0;
+}
+.control-head span:last-child {
+    color: #ffe600;
+    font-weight: 700;
+    white-space: nowrap;
+}
 input[type=range] {
     width: 100%;
     accent-color: #ffe600;
     margin: 0;
+    cursor: pointer;
 }
-.row {
+
+.toggle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-bottom: 4px;
+}
+.toggle-pill {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    background: #131826;
+    border: 1px solid #343d55;
+    padding: 5px 7px;
+    color: #dfe4f0;
+    font-size: 9.5px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+.toggle-pill:hover { border-color: #00f5ff; }
+.toggle-pill input {
+    accent-color: #ff007f;
+    margin: 0;
+    cursor: pointer;
 }
 .link {
     color: #b9c3d8;
     line-height: 1.35;
-    font-size: 10px;
+    font-size: 9.5px;
     cursor: pointer;
 }
 .link input {
     accent-color: #ff007f;
     vertical-align: middle;
+    cursor: pointer;
 }
-.buttons {
-    display: flex;
-    gap: 8px;
-    margin-top: 6px;
-}
+.scroll-params { transition: opacity .2s; }
+.scroll-params.is-off { opacity: .45; }
+
 button {
     cursor: pointer;
     border: 2px solid #ffe600;
     background: #0b0e14;
     color: #ffe600;
-    padding: 7px;
-    font: 400 14px Anton, 'Courier New', monospace;
+    padding: 6px;
+    font: 400 13px Anton, 'Courier New', monospace;
     letter-spacing: .08em;
     transform: skewX(-6deg);
 }
@@ -162,23 +236,22 @@ button:hover, button[aria-pressed=true] {
     background: #ffe600;
     color: #0b0e14;
 }
-button:focus-visible, input:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible {
     outline: 2px solid #00f5ff;
     outline-offset: 2px;
 }
-.buttons button { flex: 1; }
 
 .sig-row {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 4px;
-    margin-top: 5px;
+    margin-top: 3px;
 }
 .sig-row button {
     border: 1px solid #343d55;
     color: #b9c3d8;
     font: 700 9px 'Space Mono', monospace;
-    padding: 5px 2px;
+    padding: 4px 2px;
     transform: none;
     text-align: center;
 }
@@ -190,28 +263,33 @@ button:focus-visible, input:focus-visible {
 
 .layers {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 4px;
-    margin-top: 5px;
+    margin-top: 3px;
 }
 .layers button {
+    grid-column: span 2;
     border: 1px solid #343d55;
     color: #b9c3d8;
-    text-align: left;
+    text-align: center;
     font: 700 9px 'Space Mono', 'Courier New', monospace;
-    padding: 5px 6px;
+    padding: 5px 4px;
     transform: none;
+}
+.layers button:nth-child(n+4) {
+    grid-column: span 3;
 }
 .layers button[aria-pressed=true] {
     border-color: #00f5ff;
     background: #00f5ff;
     color: #0b0e14;
 }
+
 .sheet-row {
     display: flex;
     gap: 5px;
     align-items: center;
-    margin-top: 4px;
+    margin-top: 2px;
     width: 100%;
     max-width: 100%;
     overflow: hidden;
@@ -224,22 +302,20 @@ button:focus-visible, input:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    background: #0b0e14;
+    background: #131826;
     color: #ffe600;
     border: 1px solid #343d55;
     padding: 4px 6px;
     font: 700 10px 'Space Mono', monospace;
     outline: none;
 }
-.sheet-select:focus {
-    border-color: #00f5ff;
-}
+.sheet-select:focus { border-color: #00f5ff; }
 .sheet-next {
     flex: 0 0 auto;
     white-space: nowrap;
     border: 1px solid #00f5ff;
     color: #00f5ff;
-    background: #0b0e14;
+    background: #131826;
     padding: 4px 8px;
     font: 700 9px 'Space Mono', monospace;
     transform: none;
@@ -254,7 +330,7 @@ button:focus-visible, input:focus-visible {
     gap: 6px;
     font-size: 9px;
     color: #8c95ad;
-    margin-top: 4px;
+    margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
 }
@@ -263,35 +339,19 @@ button:focus-visible, input:focus-visible {
     text-overflow: ellipsis;
 }
 .sheet-meta b { color: #00f5ff; }
+
 .status {
-    min-height: 28px;
-    margin-top: 8px;
-    padding-top: 6px;
+    min-height: 26px;
+    margin-top: 4px;
+    padding-top: 5px;
     border-top: 1px solid #2e364f;
     color: #8c95ad;
     font-size: 9px;
-    line-height: 1.45;
+    line-height: 1.4;
     letter-spacing: .04em;
 }
-.status b { color: #ff007f; }
-[data-tip] { position: relative; }
-[data-tip]:hover::after {
-    content: attr(data-tip);
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(100% + 3px);
-    z-index: 30;
-    background: #0b0e14;
-    color: #00f5ff;
-    border: 1px solid #00f5ff;
-    box-shadow: 2px 2px 0 #ff007f;
-    padding: 4px 7px;
-    font: 700 9px/1.35 'Space Mono', monospace;
-    letter-spacing: .03em;
-    pointer-events: none;
-    white-space: normal;
-}
+.status #state { color: #ffe600; }
+.status #hint { color: #00f5ff; }
 @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; }
 }
@@ -300,9 +360,9 @@ button:focus-visible, input:focus-visible {
 <body>
 <div class="deck">
   <div class="hz"></div>
-  <div class="eyebrow"><span>DE3 // SONIC DECK TUNER</span><span id="chord-lbl">AM9 // 4/4</span></div>
+  <div class="eyebrow"><span>SONIC DECK TUNER</span><span id="chord-lbl">AM9 // 4/4</span></div>
   <div class="display">
-    <div><small>DAMPED TEMPO</small><strong><span id="bpm">076</span><small> BPM</small></strong></div>
+    <div><small>CURRENT TEMPO</small><strong><span id="bpm">076</span><small> BPM</small></strong></div>
     <div class="readout">
       <div>METER <b id="meter-lbl">4/4 · 1/8</b></div>
       <div>TARGET <b id="target-bpm">076</b> · <b id="pace">IDLE</b></div>
@@ -310,86 +370,107 @@ button:focus-visible, input:focus-visible {
     </div>
   </div>
   <div class="meter-wrap">
-    <div class="meter-head"><span>SMOOTHED CURVE vs TARGET</span><span id="shifts-ignored">SHIFTS FILTERED: 0</span></div>
+    <div class="meter-head"><span>ACTUAL vs TARGET BPM</span><span id="shifts-ignored">SHIFTS FILTERED: 0</span></div>
     <div class="meter-bar"><div class="meter-smooth" id="meter-smooth"></div><div class="meter-target" id="meter-target"></div></div>
   </div>
-  <div class="control" data-tip="Sets the resting base BPM before scroll speed or sheet changes adjust it.">
-    <div class="control-head"><label for="manual">BASE TEMPO</label><span><output id="manual-value">76</output> BPM</span></div>
-    <input id="manual" type="range" min="55" max="165" value="76" title="Sets the resting base BPM before scroll speed or sheet changes adjust it." aria-label="Base tempo in beats per minute">
+
+  <div class="transport">
+    <button id="power" type="button" data-label="SESSION POWER" data-hint="Start, pause, or resume the live synthesizer session.">&#9654; START SESSION</button>
+    <button id="reset" type="button" data-label="RESET DECK" data-hint="Stop audio, reset the session timer, and clear scroll velocity.">&#8634; RESET</button>
   </div>
-  <div class="control">
-    <div class="row">
-      <label class="link" title="When enabled, scrolling the feed or comments pushes the target BPM higher."><input id="scroll-link" type="checkbox" checked> LINK SCROLL TO TEMPO</label>
-      <label class="link" title="Plays musical chimes and synth feedback when clicking cards, buttons, or voting on comments."><input id="interact-sfx" type="checkbox" checked> UI / FEED SFX</label>
+  <div class="vol-bar" data-label="MASTER VOLUME" data-hint="Overall output volume of the synth and UI sounds.">
+    <div class="control-head"><label for="vol">MASTER VOLUME</label><span><output id="vol-value">70</output>%</span></div>
+    <input id="vol" type="range" min="0" max="100" step="1" value="70" aria-label="Master volume">
+  </div>
+
+  <div class="group">
+    <div class="group-head">
+      <span class="group-title">1 // MUSIC &amp; METER</span>
+      <label class="link" data-label="AUTO-SHEET" data-hint="Automatically switch YAML music sheets by scroll pace, reading, or page."><input id="auto-sample" type="checkbox" checked> AUTO-SHEET</label>
+    </div>
+    <div class="control" data-label="MUSIC SHEET" data-hint="Pick a YAML music sheet sample or cycle to the next track.">
+      <div class="sheet-row">
+        <select id="sheet-select" class="sheet-select" aria-label="Select music sheet sample"></select>
+        <button id="next-sheet" class="sheet-next" type="button">NEXT &#9656;</button>
+      </div>
+      <div class="sheet-meta"><span id="sheet-mood">MOOD: AMBIENT</span><span id="sheet-arp">ARP: <b id="arp-lbl">UP</b></span></div>
+    </div>
+    <div class="control" data-label="TIME SIGNATURE" data-hint="AUTO adapts time signature to page &amp; pace; click a meter to lock it on the next bar.">
+      <div class="control-head"><span>TIME SIGNATURE</span><span id="meter-mode-lbl" style="color:#ff007f;font-size:9px">AUTO (USAGE)</span></div>
+      <div class="sig-row">
+        <button type="button" data-sig="AUTO" aria-pressed="true">AUTO</button>
+        <button type="button" data-sig="4/4" aria-pressed="false">4/4</button>
+        <button type="button" data-sig="3/4" aria-pressed="false">3/4</button>
+        <button type="button" data-sig="6/8" aria-pressed="false">6/8</button>
+        <button type="button" data-sig="5/4" aria-pressed="false">5/4</button>
+        <button type="button" data-sig="7/8" aria-pressed="false">7/8</button>
+      </div>
+    </div>
+    <div class="control" data-label="INSTRUMENT LAYERS" data-hint="Toggle individual synth voices (Pad, Bass, Beat, Keys, Melody) live.">
+      <div class="control-head"><span>INSTRUMENT LAYERS</span><span style="color:#00f5ff;font-size:9px">5 VOICES</span></div>
+      <div class="layers">
+        <button type="button" data-layer="pad" aria-pressed="true">&#10022; PAD</button>
+        <button type="button" data-layer="bass" aria-pressed="true">&#9644; BASS</button>
+        <button type="button" data-layer="beat" aria-pressed="true">&#9673; BEAT</button>
+        <button type="button" data-layer="keys" aria-pressed="true">&#9834; KEYS</button>
+        <button type="button" data-layer="melody" aria-pressed="true">&#9835; MELODY</button>
+      </div>
     </div>
   </div>
-  <div class="control" data-tip="Choose a YAML music sheet sample, or enable AUTO-SAMPLE to switch sheets by scroll pace, reading, or page.">
-    <div class="control-head"><span class="caption">MUSIC SHEET SAMPLE</span><label class="link" style="font-size:9px" title="Automatically switches YAML music sheets based on your scroll speed, reading state, active page, or opened post."><input id="auto-sample" type="checkbox" checked> AUTO-SAMPLE</label></div>
-    <div class="sheet-row">
-      <select id="sheet-select" class="sheet-select" title="Manually pick any loaded YAML music sheet sample." aria-label="Select music sheet sample"></select>
-      <button id="next-sheet" class="sheet-next" type="button" title="Cycle to the next YAML music sheet in the library.">NEXT &#9656;</button>
+
+  <div class="group tempo">
+    <div class="group-head">
+      <span class="group-title">2 // TEMPO &amp; SMOOTHING</span>
+      <span class="group-sub">PACING</span>
     </div>
-    <div class="sheet-meta"><span id="sheet-mood">MOOD: AMBIENT</span><span id="sheet-arp">ARP: <b id="arp-lbl">UP</b></span></div>
-  </div>
-  <div class="control" data-tip="AUTO adapts the meter to your active page and scroll pace; or click a meter to lock it on the next bar.">
-    <div class="control-head"><span class="caption">TIME SIGNATURE</span><span id="meter-mode-lbl" style="color:#ff007f;font-size:9px">AUTO (USAGE)</span></div>
-    <div class="sig-row">
-      <button type="button" data-sig="AUTO" aria-pressed="true" title="Automatically choose time signature from active page, sheet, and scroll speed.">AUTO</button>
-      <button type="button" data-sig="4/4" aria-pressed="false" title="Lock time signature to 4/4 (16-step groove) on the next bar.">4/4</button>
-      <button type="button" data-sig="3/4" aria-pressed="false" title="Lock time signature to 3/4 waltz feel on the next bar.">3/4</button>
-      <button type="button" data-sig="6/8" aria-pressed="false" title="Lock time signature to 6/8 compound groove on the next bar.">6/8</button>
-      <button type="button" data-sig="5/4" aria-pressed="false" title="Lock time signature to 5/4 asymmetric groove on the next bar.">5/4</button>
-      <button type="button" data-sig="7/8" aria-pressed="false" title="Lock time signature to 7/8 odd-meter pulse on the next bar.">7/8</button>
+    <div class="control" data-label="BASE TEMPO" data-hint="Resting base BPM before scrolling or sheet changes adjust it.">
+      <div class="control-head"><label for="manual">BASE TEMPO</label><span><output id="manual-value">76</output> BPM</span></div>
+      <input id="manual" type="range" min="55" max="165" value="76" aria-label="Base tempo in beats per minute">
     </div>
-  </div>
-  <div class="control">
-    <div class="tip-wrap" data-tip="Threshold = scroll speed (px/s) needed for max lift & fast sheets. Higher = slower to trigger.">
-      <div class="control-head"><label for="threshold">FAST-SCROLL THRESHOLD</label><span><output id="threshold-value">380</output> px/s</span></div>
-      <input id="threshold" type="range" min="120" max="1400" step="20" value="380" title="Scroll speed (px/s) needed to hit full tempo lift and trigger fast-scroll sheets." aria-label="Fast scroll threshold in pixels per second">
+    <div class="control" data-label="SHEET TRANSITION" data-hint="How smoothly Base Tempo glides when switching to a new sheet (duration + curve).">
+      <div class="control-head"><label for="base-lerp-dur">SHEET TRANSITION</label><span><output id="base-lerp-value">1.8</output> sec</span></div>
+      <div class="sheet-row" style="margin-top:1px">
+        <input id="base-lerp-dur" type="range" min="0.2" max="6.0" step="0.2" value="1.8" style="flex:1 1 0;min-width:0" aria-label="Base tempo lerp duration in seconds">
+        <select id="base-lerp-mode" class="sheet-select" style="flex:0 0 auto;width:auto;max-width:104px" aria-label="Base tempo lerp interpolation method">
+          <option value="smoothstep">SMOOTHSTEP</option>
+          <option value="linear">LINEAR</option>
+          <option value="easeOut">EASE-OUT</option>
+          <option value="easeInOut">EASE-IN-OUT</option>
+          <option value="exponential">EXPONENTIAL</option>
+        </select>
+      </div>
     </div>
-    <div class="tip-wrap" style="margin-top:4px" data-tip="Scroll Tempo Lift = maximum extra BPM added to the target tempo when scrolling fast.">
-      <div class="control-head"><label for="lift">SCROLL TEMPO LIFT</label><span>+<output id="lift-value">28</output> BPM</span></div>
-      <input id="lift" type="range" min="0" max="50" step="1" value="28" title="Maximum extra BPM added to the target tempo when scrolling fast." aria-label="Maximum tempo increase from scrolling">
-    </div>
-  </div>
-  <div class="control">
-    <div class="tip-wrap" data-tip="Tempo Damping = how slowly actual BPM glides toward Target BPM (higher = slower changes).">
+    <div class="control" data-label="TEMPO DAMPING" data-hint="How gently current BPM catches up to Target BPM (higher = smoother glide).">
       <div class="control-head"><label for="smoothing">TEMPO DAMPING</label><span><output id="smoothing-value">0.6</output> sec</span></div>
-      <input id="smoothing" type="range" min="0.1" max="4.0" step="0.1" value="0.6" title="Controls how slowly the damped tempo catches up to the target BPM." aria-label="Tempo smoothing duration in seconds">
-    </div>
-    <div class="tip-wrap" style="margin-top:4px" data-tip="Master Gain = overall output volume of the Sonic Deck synth and interaction SFX.">
-      <div class="control-head"><label for="vol">MASTER GAIN</label><span><output id="vol-value">70</output>%</span></div>
-      <input id="vol" type="range" min="0" max="100" step="1" value="70" title="Master output volume of the Sonic Deck synthesizer and interaction SFX." aria-label="Master volume">
+      <input id="smoothing" type="range" min="0.1" max="4.0" step="0.1" value="0.6" aria-label="Tempo smoothing duration in seconds">
     </div>
   </div>
-  <div class="control" data-tip="Controls how Base Tempo smoothly lerps to a new sheet's BPM (duration + easing curve).">
-    <div class="control-head"><label for="base-lerp-dur">BASE TEMPO LERP</label><span><output id="base-lerp-value">1.8</output> sec</span></div>
-    <div class="sheet-row" style="margin-top:2px">
-      <input id="base-lerp-dur" type="range" min="0.2" max="6.0" step="0.2" value="1.8" style="flex:1 1 0;min-width:0" title="Duration (seconds) for Base Tempo to lerp to a new music sheet's BPM." aria-label="Base tempo lerp duration in seconds">
-      <select id="base-lerp-mode" class="sheet-select" style="flex:0 0 auto;width:auto;max-width:105px" title="Interpolation curve used when Base Tempo lerps to a new sheet's BPM." aria-label="Base tempo lerp interpolation method">
-        <option value="smoothstep">SMOOTHSTEP</option>
-        <option value="linear">LINEAR</option>
-        <option value="easeOut">EASE-OUT</option>
-        <option value="easeInOut">EASE-IN-OUT</option>
-        <option value="exponential">EXPONENTIAL</option>
-      </select>
+
+  <div class="group react">
+    <div class="group-head">
+      <span class="group-title">3 // FEED REACTIVITY</span>
+      <span class="group-sub" id="react-mode-lbl">SCROLL + SFX ON</span>
+    </div>
+    <div class="toggle-grid">
+      <label class="toggle-pill" data-label="SCROLL TEMPO" data-hint="When enabled, scrolling the feed or comments pushes Target BPM higher."><input id="scroll-link" type="checkbox" checked> SCROLL TEMPO</label>
+      <label class="toggle-pill" data-label="UI / FEED SFX" data-hint="Plays tuned synth chimes when clicking cards, buttons, or voting."><input id="interact-sfx" type="checkbox" checked> UI / FEED SFX</label>
+    </div>
+    <div class="scroll-params" id="scroll-params">
+      <div class="control" data-label="SCROLL SENSITIVITY" data-hint="Scroll speed (px/s) needed to reach max tempo boost and fast sheets.">
+        <div class="control-head"><label for="threshold">SCROLL SENSITIVITY</label><span><output id="threshold-value">380</output> px/s</span></div>
+        <input id="threshold" type="range" min="120" max="1400" step="20" value="380" aria-label="Fast scroll threshold in pixels per second">
+      </div>
+      <div class="control" data-label="MAX SCROLL BOOST" data-hint="Maximum extra BPM added to Target BPM during fast scrolling.">
+        <div class="control-head"><label for="lift">MAX SCROLL BOOST</label><span>+<output id="lift-value">28</output> BPM</span></div>
+        <input id="lift" type="range" min="0" max="50" step="1" value="28" aria-label="Maximum tempo increase from scrolling">
+      </div>
     </div>
   </div>
-  <div class="control" data-tip="Toggle individual instrument layers on or off in real time.">
-    <div class="caption">SYNTH LAYERS</div>
-    <div class="layers">
-      <button type="button" data-layer="pad" aria-pressed="true" title="Toggle warm low-pass filtered chord pads with breathing LFO.">&#10022; PAD</button>
-      <button type="button" data-layer="bass" aria-pressed="true" title="Toggle sub-bass root and octave pulse.">&#9644; BASS</button>
-      <button type="button" data-layer="beat" aria-pressed="true" title="Toggle kick, snare, and hi-hat drum pattern from the active sheet.">&#9673; BEAT</button>
-      <button type="button" data-layer="keys" aria-pressed="true" title="Toggle chord arpeggiator (UP, DOWN, PINGPONG, RANDOM).">&#9834; KEYS</button>
-      <button type="button" data-layer="melody" aria-pressed="true" title="Toggle the 16-step lead melody voice from the active YAML sheet.">&#9835; MELODY</button>
-    </div>
+
+  <div class="status">
+    <div id="state">READY // BAR-SYNCED METER &amp; DAMPENED TEMPO</div>
+    <div id="sensor">FEED + SELECT* LINKED // SHIFT-GUARDED</div>
   </div>
-  <div class="buttons">
-    <button id="power" type="button" title="Start, pause, or resume the live Sonic Deck synthesizer session.">&#9654; START SESSION</button>
-    <button id="reset" type="button" title="Stop audio, reset the session timer, and clear scroll velocity.">&#8634; END / RESET</button>
-  </div>
-  <div class="status"><div id="state">READY // BAR-SYNCED METER &amp; DAMPENED TEMPO</div><div id="sensor">FEED + SELECT* LINKED // SHIFT-GUARDED</div></div>
 </div>
 <script>
 (() => {
@@ -425,6 +506,7 @@ button:focus-visible, input:focus-visible {
         swing: Number(s.swing || 0.04),
         cutoff: Number(s.cutoff || 950),
         arpMode: (s.arp_mode || "up").toLowerCase(),
+        instruments: Object.assign({ pad: "warm_pad", bass: "sub_sine", keys: "rhodes_ep", melody: "soft_lead" }, s.instruments || {}),
         drums: s.drums || { kicks: [0, 8], snares: [4, 12], hats: [0, 2, 4, 6, 8, 10, 12, 14] },
         bars: (s.bars || []).map(b => ({
             name: b.name || "CHORD",
@@ -577,13 +659,16 @@ button:focus-visible, input:focus-visible {
             pendingMeter = sh.meter || "4/4";
         }
         if ($("sheet-select")) $("sheet-select").value = String(activeSheetIdx);
-        if ($("sheet-mood")) $("sheet-mood").textContent = "MOOD: " + sh.mood + " // " + sh.artist.toUpperCase();
+        const inst = sh.instruments || {};
+        const shortInst = [inst.pad, inst.bass, inst.keys, inst.melody].map(x => (x || "").split("_")[0].toUpperCase()).join("/");
+        if ($("sheet-mood")) $("sheet-mood").textContent = sh.mood + " · " + shortInst;
         if ($("arp-lbl")) $("arp-lbl").textContent = sh.arpMode.toUpperCase();
         if (ctxState.context) {
             const nowT = ctxState.context.currentTime;
             if (ctxState.padFilter) {
                 ctxState.padFilter.frequency.setTargetAtTime(sh.cutoff || 950, nowT, 0.08);
             }
+            applyPadInstrument(inst.pad);
             const firstPad = PROGRESSION[barCount % PROGRESSION.length].pad;
             ctxState.padOscs.forEach((osc, i) => {
                 osc.frequency.setTargetAtTime(firstPad[i % firstPad.length], nowT, 0.06);
@@ -657,6 +742,103 @@ button:focus-visible, input:focus-visible {
             oscillator.start();
             ctxState.padOscs.push(oscillator);
         }
+        applyPadInstrument((SHEETS[activeSheetIdx].instruments || {}).pad);
+    }
+
+    function applyPadInstrument(padType) {
+        if (!ctxState.padOscs.length || !ctxState.context) return;
+        const p = padType || "warm_pad";
+        const profiles = {
+            warm_pad: { types: ["sine", "triangle", "sine", "triangle", "sine"], detunes: [0, -3, 3, -5, 5], q: 1.3 },
+            glass_choir: { types: ["sine", "sine", "triangle", "sine", "sine"], detunes: [0, 5, -5, 1200, -1200], q: 1.8 },
+            tape_strings: { types: ["triangle", "sine", "triangle", "sine", "triangle"], detunes: [0, -8, 8, -12, 12], q: 1.5 },
+            organ_swell: { types: ["sine", "triangle", "sine", "triangle", "sine"], detunes: [0, 1200, 0, 1902, -1200], q: 1.1 },
+            dream_bell: { types: ["sine", "triangle", "sine", "sine", "triangle"], detunes: [0, 6, -6, 702, 1204], q: 1.7 }
+        };
+        const prof = profiles[p] || profiles.warm_pad;
+        const nowT = ctxState.context.currentTime;
+        if (ctxState.padFilter) ctxState.padFilter.Q.setTargetAtTime(prof.q, nowT, 0.12);
+        ctxState.padOscs.forEach((osc, i) => {
+            osc.type = prof.types[i % prof.types.length];
+            osc.detune.setTargetAtTime(prof.detunes[i % prof.detunes.length], nowT, 0.12);
+        });
+    }
+
+    function playInstrument(role, instr, freq, at, dur, vol, dest) {
+        const ctx = ctxState.context;
+        if (!ctx || !dest) return;
+        if (role === "bass") {
+            if (instr === "tape_bass" || instr === "acid_saw" || instr === "reese_bass") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.Q.value = 1.6;
+                flt.frequency.setValueAtTime(480, at);
+                flt.frequency.exponentialRampToValueAtTime(140, at + dur);
+                g.gain.setValueAtTime(vol * 0.92, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.1);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.12);
+                tone(freq * 0.5, at, dur, vol * 0.35, "sine", dest);
+            } else if (instr === "mellow_sub") {
+                tone(freq, at, dur * 1.15, vol * 0.95, "sine", dest);
+                tone(freq * 2, at, dur * 0.45, vol * 0.22, "triangle", dest);
+            } else if (instr === "fm_pluck") {
+                tone(freq, at, dur * 0.85, vol * 0.9, "triangle", dest, freq * 0.99);
+                tone(freq * 2, at, 0.04, vol * 0.28, "sine", dest, freq);
+            } else if (instr === "upright_warm") {
+                tone(freq, at, dur * 1.1, vol * 0.92, "triangle", dest);
+                tone(freq * 2, at, 0.05, vol * 0.20, "sine", dest);
+            } else {
+                tone(freq, at, dur, vol, "sine", dest);
+            }
+            return;
+        }
+        if (role === "keys") {
+            if (instr === "felt_piano" || instr === "synth_clav") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.value = Math.min(1350, freq * 2.4);
+                g.gain.setValueAtTime(vol * 0.95, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.2);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.22);
+                tone(freq * 0.5, at, 0.045, vol * 0.20, "sine", dest);
+            } else if (instr === "kalimba_ep" || instr === "chiptune_sq") {
+                tone(freq, at, dur * 0.78, vol * 0.90, "sine", dest);
+                tone(freq * 3, at, 0.035, vol * 0.16, "triangle", dest);
+            } else if (instr === "pluck_harp") {
+                tone(freq, at, dur * 0.95, vol * 0.88, "triangle", dest);
+                tone(freq * 2, at, 0.07, vol * 0.30, "sine", dest);
+            } else if (instr === "bell_fm") {
+                tone(freq, at, dur * 1.35, vol * 0.80, "sine", dest);
+                tone(freq * 2, at, dur * 0.65, vol * 0.22, "sine", dest);
+            } else {
+                tone(freq, at, dur, vol, "triangle", dest);
+                tone(freq * 2, at, dur * 0.45, vol * 0.22, "sine", dest);
+            }
+            return;
+        }
+        if (role === "melody") {
+            if (instr === "flute_air") {
+                tone(freq, at, dur * 1.15, vol * 0.85, "sine", dest);
+                noise(at, 0.055, vol * 0.10, dest, 3200);
+            } else if (instr === "muted_horn" || instr === "brass_saw") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.setValueAtTime(420, at);
+                flt.frequency.exponentialRampToValueAtTime(1150, at + dur * 0.45);
+                g.gain.setValueAtTime(vol * 0.88, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.15);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.18);
+            } else if (instr === "music_box" || instr === "chip_lead") {
+                tone(freq, at, dur * 1.1, vol * 0.82, "sine", dest);
+                tone(freq * 2, at, dur * 0.35, vol * 0.18, "sine", dest);
+            } else if (instr === "marimba_bell") {
+                tone(freq, at, dur * 0.8, vol * 0.92, "sine", dest);
+                tone(freq * 4, at, 0.028, vol * 0.20, "sine", dest);
+            } else {
+                tone(freq, at, dur, vol, "triangle", dest);
+                tone(freq * 1.003, at, dur * 0.9, vol * 0.4, "sine", dest);
+            }
+        }
     }
 
     function tone(frequency, at, duration, volume, type, destination, endFrequency) {
@@ -722,7 +904,11 @@ button:focus-visible, input:focus-visible {
         let spec = METERS[activeMeter] || METERS["4/4"];
         if (stepInBar >= spec.steps) {
             stepInBar = 0;
-            barCount++;
+            if (sh.subreddits && sh.subreddits.includes("random") && PROGRESSION.length > 1) {
+                barCount = Math.floor(Math.random() * PROGRESSION.length);
+            } else {
+                barCount++;
+            }
             // Quantize time-signature transitions cleanly to bar downbeat
             if (pendingMeter !== activeMeter) {
                 activeMeter = pendingMeter;
@@ -742,9 +928,10 @@ button:focus-visible, input:focus-visible {
             $("chord-lbl").textContent = chord.name.toUpperCase() + " // " + activeMeter;
         }
 
+        const inst = sh.instruments || {};
         if (layerOn.bass && (drums.kicks.includes(s) || (isAccent && s % 4 === 0))) {
             const bassFreq = isDownbeat ? chord.bass : (s % 8 === 6 ? chord.bass * 2 : chord.bass * 1.5);
-            tone(bassFreq, at, 0.28, isDownbeat ? 0.44 : 0.28, "sine", ctxState.layers.bass);
+            playInstrument("bass", inst.bass, bassFreq, at, 0.28, isDownbeat ? 0.44 : 0.28, ctxState.layers.bass);
         }
 
         if (layerOn.beat) {
@@ -765,16 +952,14 @@ button:focus-visible, input:focus-visible {
         if (layerOn.keys && (isDownbeat || isAccent || s % 2 === 0 || isWindowOpen)) {
             const note = pickArpNote(chord.keys, s + barCount, sh.arpMode);
             const dur = isDownbeat ? 0.32 : 0.16;
-            tone(note, at, dur, isDownbeat ? 0.16 : 0.10, "triangle", ctxState.layers.keys);
+            playInstrument("keys", inst.keys, note, at, dur, isDownbeat ? 0.16 : 0.10, ctxState.layers.keys);
             if (isWindowOpen) tone(note * 2, at, dur * 0.5, 0.035, "sine", ctxState.layers.keys);
         }
 
         if (layerOn.melody && chord.melody && chord.melody.length) {
             const melFreq = chord.melody[s % chord.melody.length];
             if (melFreq) {
-                const melDur = 0.28;
-                tone(melFreq, at, melDur, 0.15, "triangle", ctxState.layers.melody);
-                tone(melFreq * 1.003, at, melDur * 0.9, 0.06, "sine", ctxState.layers.melody);
+                playInstrument("melody", inst.melody, melFreq, at, 0.28, 0.15, ctxState.layers.melody);
             }
         }
 
@@ -1049,8 +1234,145 @@ button:focus-visible, input:focus-visible {
         if (ctxState.master) ctxState.master.gain.value = (Number(event.target.value) / 100) * 0.28;
         refreshControls();
     });
+    function syncReactivityUI() {
+        const scrollOn = $("scroll-link").checked;
+        const sfxOn = $("interact-sfx").checked;
+        if ($("scroll-params")) $("scroll-params").classList.toggle("is-off", !scrollOn);
+        if ($("react-mode-lbl")) {
+            $("react-mode-lbl").textContent = (scrollOn ? "SCROLL ON" : "SCROLL OFF") + " · " + (sfxOn ? "SFX ON" : "SFX OFF");
+        }
+    }
+    syncReactivityUI();
     $("scroll-link").addEventListener("change", () => {
+        syncReactivityUI();
         if (!sensorAttached) $("sensor").textContent = "FEED SENSOR UNAVAILABLE // MANUAL TEMPO ACTIVE";
+    });
+    $("interact-sfx").addEventListener("change", syncReactivityUI);
+
+    let tipTimer = null;
+    function getDeckRect() {
+        try {
+            if (window.frameElement) return window.frameElement.getBoundingClientRect();
+        } catch (e) {}
+        return { left: 260, top: 140, width: 320, height: 880 };
+    }
+
+    function ensureLeftTipBar() {
+        try {
+            const pDoc = window.parent.document;
+            if (!pDoc || !pDoc.body) return null;
+            let st = pDoc.getElementById("formica-left-tip-style");
+            if (!st) {
+                st = pDoc.createElement("style");
+                st.id = "formica-left-tip-style";
+                pDoc.head.appendChild(st);
+            }
+            st.textContent = [
+                "#formica-left-tip{position:fixed;top:180px;z-index:96;pointer-events:none;width:8px;overflow:hidden;background:linear-gradient(225deg,rgba(19,23,34,.98),rgba(11,14,20,.99));border:2px solid #00f5ff;border-right:none;box-shadow:-4px 4px 0 #ff007f;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);opacity:.78;transition:width .24s cubic-bezier(.22,1,.36,1),top .16s ease-out,opacity .18s ease;font-family:'Space Mono','Courier New',monospace;}",
+                "#formica-left-tip.open{opacity:1;}",
+                "#formica-left-tip.narrow{opacity:0;border-right:2px solid #00f5ff;}",
+                "#formica-left-tip.narrow.open{opacity:1;}",
+                "#formica-left-tip .ftip-tray{display:flex;align-items:stretch;width:234px;}",
+                "#formica-left-tip .ftip-spine{width:8px;flex:none;background:repeating-linear-gradient(135deg,#00f5ff 0 5px,#0b0e14 5px 10px);border-right:1px solid #2e364f;}",
+                "#formica-left-tip.open .ftip-spine{background:repeating-linear-gradient(135deg,#ffe600 0 5px,#0b0e14 5px 10px);}",
+                "#formica-left-tip .ftip-eq{width:22px;flex:none;background:#0b0e14;border-right:1px solid #2e364f;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 4px;}",
+                "#formica-left-tip .ftip-eq i{display:block;height:4px;border-radius:1px;background:#00f5ff;width:45%;margin-left:auto;transition:width .2s;}",
+                "#formica-left-tip.open .ftip-eq i{animation:ftipEq .65s ease-in-out infinite alternate;}",
+                "#formica-left-tip .ftip-eq i:nth-child(2){background:#ffe600;animation-delay:.12s;width:85%;}",
+                "#formica-left-tip .ftip-eq i:nth-child(3){background:#ff007f;animation-delay:.25s;width:65%;}",
+                "#formica-left-tip .ftip-eq i:nth-child(4){background:#ffe600;animation-delay:.38s;width:95%;}",
+                "#formica-left-tip .ftip-eq i:nth-child(5){background:#00f5ff;animation-delay:.5s;width:55%;}",
+                "@keyframes ftipEq{0%{width:25%;}100%{width:100%;}}",
+                "#formica-left-tip .ftip-body{flex:1;min-width:0;padding:8px 10px 9px 10px;}",
+                "#formica-left-tip .ftip-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;border-bottom:1px dashed #2e364f;padding-bottom:3px;}",
+                "#formica-left-tip .ftip-title{font-size:9px;font-weight:700;letter-spacing:.12em;color:#ffe600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}",
+                "#formica-left-tip .ftip-tag{font-size:8px;font-weight:700;letter-spacing:.12em;color:#ff007f;}",
+                "#formica-left-tip .ftip-text{font-size:10px;line-height:1.45;color:#eef2fa;}",
+                "#formica-left-tip .ftip-bar{height:3px;margin-top:6px;background:linear-gradient(270deg,#00f5ff,#ffe600,#ff007f);}"
+            ].join("");
+
+            let bar = pDoc.getElementById("formica-left-tip");
+            if (!bar) {
+                bar = pDoc.createElement("div");
+                bar.id = "formica-left-tip";
+                bar.innerHTML =
+                    '<div class="ftip-tray">' +
+                    '<div class="ftip-spine"></div>' +
+                    '<div class="ftip-eq"><i></i><i></i><i></i><i></i><i></i></div>' +
+                    '<div class="ftip-body">' +
+                    '<div class="ftip-head"><span class="ftip-title" id="ftip-title">DECK HINT</span><span class="ftip-tag">&#9835; BAR</span></div>' +
+                    '<div class="ftip-text" id="ftip-text">Hover any Sonic Deck setting.</div>' +
+                    '<div class="ftip-bar"></div>' +
+                    '</div></div>';
+                pDoc.body.appendChild(bar);
+            }
+            positionLeftTipBar(bar, null, false);
+            return bar;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function positionLeftTipBar(bar, el, isOpen) {
+        if (!bar) return;
+        const rect = getDeckRect();
+        const winW = window.parent.innerWidth || 1280;
+        const fitsLeft = rect.left >= 165;
+        const targetW = fitsLeft ? Math.min(234, Math.floor(rect.left - 8)) : 226;
+        bar.classList.toggle("narrow", !fitsLeft);
+        if (fitsLeft) {
+            bar.style.left = "auto";
+            bar.style.right = Math.round(winW - rect.left) + "px";
+            bar.style.width = (isOpen ? targetW : 8) + "px";
+        } else {
+            bar.style.right = "auto";
+            bar.style.left = "8px";
+            bar.style.width = (isOpen ? targetW : 0) + "px";
+        }
+        const tray = bar.querySelector(".ftip-tray");
+        if (tray) tray.style.width = targetW + "px";
+
+        const rawTop = el
+            ? (rect.top + el.getBoundingClientRect().top + (el.getBoundingClientRect().height / 2) - 36)
+            : (rect.top + 120);
+        const maxTop = Math.max(80, (window.parent.innerHeight || 800) - 115);
+        bar.style.top = Math.round(Math.max(70, Math.min(maxTop, rawTop))) + "px";
+    }
+
+    function showLeftTip(el) {
+        const bar = ensureLeftTipBar();
+        if (!bar) return;
+        clearTimeout(tipTimer);
+        try {
+            const pDoc = window.parent.document;
+            const titleEl = pDoc.getElementById("ftip-title");
+            const textEl = pDoc.getElementById("ftip-text");
+            if (titleEl) titleEl.textContent = "♪ " + (el.dataset.label || "TUNER TIP");
+            if (textEl) textEl.textContent = el.dataset.hint || "";
+            positionLeftTipBar(bar, el, true);
+            bar.classList.add("open");
+        } catch (e) {}
+    }
+
+    function hideLeftTip() {
+        clearTimeout(tipTimer);
+        tipTimer = setTimeout(() => {
+            try {
+                const bar = window.parent.document.getElementById("formica-left-tip");
+                if (bar) {
+                    bar.classList.remove("open");
+                    positionLeftTipBar(bar, null, false);
+                }
+            } catch (e) {}
+        }, 90);
+    }
+
+    ensureLeftTipBar();
+    document.querySelectorAll("[data-hint]").forEach(el => {
+        el.addEventListener("mouseenter", () => showLeftTip(el));
+        el.addEventListener("mouseleave", hideLeftTip);
+        el.addEventListener("focusin", () => showLeftTip(el));
+        el.addEventListener("focusout", hideLeftTip);
     });
 
     document.querySelectorAll("[data-sig]").forEach(button => {
@@ -1114,13 +1436,23 @@ button:focus-visible, input:focus-visible {
                 if (sub && sub !== lastDetectedAtm) {
                     lastDetectedAtm = sub;
                     if ($("auto-sample") && $("auto-sample").checked) {
-                        const matches = SHEETS
-                            .map((sh, i) => ({ sh, i }))
-                            .filter(x => x.sh.subreddits.includes(sub));
+                        const indexed = SHEETS.map((sh, i) => ({ sh, i }));
+                        const exact = indexed.filter(x => x.sh.subreddits.includes(sub));
+                        const wildcards = indexed.filter(x =>
+                            x.sh.subreddits.includes("all") ||
+                            x.sh.subreddits.includes("*") ||
+                            x.sh.subreddits.includes("random")
+                        );
+                        const matches = exact.length ? exact.concat(wildcards) : wildcards;
                         if (matches.length) {
                             const pool = matches.length > 1 ? matches.filter(x => x.i !== activeSheetIdx) : matches;
                             const chosen = pool[Math.floor(Math.random() * pool.length)];
-                            selectSheet(chosen.i, "SYNC r/" + sub.toUpperCase());
+                            const tag = chosen.sh.subreddits.includes("random")
+                                ? ("RANDOM r/" + sub.toUpperCase())
+                                : (chosen.sh.subreddits.includes("all") || chosen.sh.subreddits.includes("*"))
+                                    ? ("ALL-SUBS r/" + sub.toUpperCase())
+                                    : ("SYNC r/" + sub.toUpperCase());
+                            selectSheet(chosen.i, tag);
                             return;
                         }
                     }
@@ -1272,6 +1604,8 @@ button:focus-visible, input:focus-visible {
         window.addEventListener("pagehide", () => {
             pDoc.removeEventListener("pointerdown", onParentPointerDown, { capture: true });
             pDoc.removeEventListener("keydown", onParentKeyDown, { capture: true });
+            const leftTip = pDoc.getElementById("formica-left-tip");
+            if (leftTip) leftTip.remove();
             updateParentVisualizer(false);
             if (vizState.raf) window.cancelAnimationFrame(vizState.raf);
             if (ctxState.context && ctxState.context.state !== "closed") ctxState.context.close().catch(() => {});

@@ -13,6 +13,11 @@ meter: 4/4
 swing: 0.16
 cutoff: 920
 arp_mode: random
+instruments:
+  pad: tape_strings
+  bass: upright_warm
+  keys: felt_piano
+  melody: soft_lead
 drums:
   kicks:
   - 0

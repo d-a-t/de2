@@ -12,6 +12,11 @@ meter: 4/4
 swing: 0.03
 cutoff: 2250
 arp_mode: pingpong
+instruments:
+  pad: organ_swell
+  bass: tape_bass
+  keys: rhodes_ep
+  melody: muted_horn
 drums:
   kicks:
   - 0

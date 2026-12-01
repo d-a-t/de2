@@ -13,6 +13,11 @@ meter: 7/8
 swing: 0.02
 cutoff: 1350
 arp_mode: pingpong
+instruments:
+  pad: organ_swell
+  bass: fm_pluck
+  keys: kalimba_ep
+  melody: marimba_bell
 drums:
   kicks:
   - 0

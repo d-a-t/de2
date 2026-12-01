@@ -10,6 +10,11 @@ meter: 3/4
 swing: 0.03
 cutoff: 980
 arp_mode: down
+instruments:
+  pad: dream_bell
+  bass: upright_warm
+  keys: pluck_harp
+  melody: flute_air
 drums:
   kicks:
   - 0

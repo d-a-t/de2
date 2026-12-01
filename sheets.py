@@ -18,6 +18,12 @@ FALLBACK_SHEET = {
     "swing": 0.06,
     "cutoff": 820,
     "arp_mode": "up",
+    "instruments": {
+        "pad": "warm_pad",
+        "bass": "sub_sine",
+        "keys": "rhodes_ep",
+        "melody": "flute_air",
+    },
     "drums": {"kicks": [0, 6, 10], "snares": [4, 12], "hats": [0, 2, 4, 6, 8, 10, 12, 14]},
     "bars": [
         {
@@ -35,6 +41,13 @@ FALLBACK_SHEET = {
             "melody": ["C#5", None, "A4", None, "G#4", "E4", None, "C#4", None, "F#4", "G#4", None, "A4", None, "E4", None],
         },
     ],
+}
+
+_DEFAULT_INSTRUMENTS = {
+    "pad": "warm_pad",
+    "bass": "sub_sine",
+    "keys": "rhodes_ep",
+    "melody": "soft_lead",
 }
 
 _DEFAULTS = {
@@ -66,6 +79,8 @@ def load_sheets():
         data.setdefault("title", path.stem.replace("_", " ").title())
         for key, val in _DEFAULTS.items():
             data.setdefault(key, list(val) if isinstance(val, list) else val)
+        inst = data.get("instruments") if isinstance(data.get("instruments"), dict) else {}
+        data["instruments"] = {k: inst.get(k, v) for k, v in _DEFAULT_INSTRUMENTS.items()}
         data["_file"] = path.name
         sheets.append(data)
     return sheets or [FALLBACK_SHEET]

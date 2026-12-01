@@ -10,6 +10,11 @@ meter: 5/4
 swing: 0.01
 cutoff: 1200
 arp_mode: up
+instruments:
+  pad: glass_choir
+  bass: sub_sine
+  keys: bell_fm
+  melody: music_box
 drums:
   kicks:
   - 0

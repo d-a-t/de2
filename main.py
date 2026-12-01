@@ -266,7 +266,19 @@ def render_sheets_view():
     with st.container(height=340, border=False):
         for idx_s, sh in enumerate(sheets):
             chords = " → ".join(b.get("name", "?") for b in sh.get("bars", []))
-            subs = ", ".join(f"r/{s}" for s in sh.get("subreddits", [])) or "ALL"
+            raw_subs = sh.get("subreddits", [])
+            subs_fmt = []
+            for s in raw_subs:
+                sl = str(s).strip().lower()
+                if sl in ("all", "*"):
+                    subs_fmt.append("ALL SUBS (ANY)")
+                elif sl == "random":
+                    subs_fmt.append("RANDOM SUBS (SHUFFLE)")
+                else:
+                    subs_fmt.append(f"r/{s}")
+            subs = ", ".join(subs_fmt) or "ALL SUBS (ANY)"
+            inst = sh.get("instruments") or {}
+            inst_txt = " · ".join(f"{k.upper()}:{inst.get(k, 'default')}" for k in ("pad", "bass", "keys", "melody"))
             mel = " ".join(str(n) if n else "·" for n in (sh.get("bars", [{}])[0].get("melody", [])[:12]))
             st.markdown(
                 f'<div class="cmt-card" style="border-left-color:var(--yellow); margin-bottom:8px;">'
@@ -275,6 +287,7 @@ def render_sheets_view():
                 f'<span class="cmt-pts pos" style="margin-left:4px;">{html.escape(str(sh.get("mood", "custom")).upper())} · ARP:{html.escape(str(sh.get("arp_mode", "up")).upper())}</span></div></div>'
                 f'<p class="cmt-msg"><b>CHORDS:</b> {html.escape(chords)}<br>'
                 f'<b>MELODY BAR 1:</b> <code>{html.escape(mel)}</code><br>'
+                f'<b>INSTRUMENTS:</b> <span style="color:var(--yellow)">{html.escape(inst_txt)}</span><br>'
                 f'<b>SYNC SUBS:</b> <span style="color:var(--cyan)">{html.escape(subs)}</span> · <b>SWING:</b> {sh.get("swing", 0)}</p></div>',
                 unsafe_allow_html=True,
             )
@@ -297,18 +310,43 @@ def render_sheets_view():
             s_arp = st.selectbox("ARP MODE", ["up", "down", "pingpong", "random"])
         with sc7:
             s_swing = st.slider("SWING", 0.0, 0.25, 0.06, 0.01)
-        s_subs = st.text_input("SYNC SUBREDDITS (comma-separated)", value="VaporwaveAesthetics, CozyPlaces")
+        sub_c1, sub_c2 = st.columns([0.9, 1.5])
+        with sub_c1:
+            s_sub_mode = st.selectbox("SYNC SUBS", ["CUSTOM SUBS", "ALL SUBS (all)", "RANDOM SUBS (random)"])
+        with sub_c2:
+            s_subs = st.text_input("CUSTOM SUBREDDITS (comma-separated)", value="VaporwaveAesthetics, CozyPlaces")
+        ic1, ic2, ic3, ic4 = st.columns(4)
+        with ic1:
+            s_pad = st.selectbox("PAD INSTRUMENT", ["warm_pad", "tape_strings", "organ_swell", "glass_choir", "dream_bell"])
+        with ic2:
+            s_bass = st.selectbox("BASS INSTRUMENT", ["sub_sine", "upright_warm", "fm_pluck", "tape_bass", "mellow_sub"])
+        with ic3:
+            s_keys = st.selectbox("KEYS INSTRUMENT", ["rhodes_ep", "felt_piano", "pluck_harp", "bell_fm", "kalimba_ep"])
+        with ic4:
+            s_melody = st.selectbox("MELODY INSTRUMENT", ["soft_lead", "flute_air", "marimba_bell", "muted_horn", "music_box"])
         s_bars_yaml = st.text_area("CHORDS & MELODY BARS (YAML)", value=_DEFAULT_BARS_YAML, height=150)
         if st.form_submit_button("SAVE YAML SHEET TO LIBRARY ✦", use_container_width=True):
             try:
                 parsed_bars = yaml.safe_load(s_bars_yaml)
                 if not isinstance(parsed_bars, list) or not parsed_bars:
                     raise ValueError("Bars must be a non-empty YAML list.")
+                if s_sub_mode == "ALL SUBS (all)":
+                    parsed_subs = ["all"]
+                elif s_sub_mode == "RANDOM SUBS (random)":
+                    parsed_subs = ["random"]
+                else:
+                    parsed_subs = [x.strip() for x in s_subs.split(",") if x.strip()]
                 saved_path = save_sheet({
                     "title": s_title.strip() or "Custom Sheet",
                     "artist": s_artist.strip() or "Custom Synth",
                     "mood": s_mood,
-                    "subreddits": [x.strip() for x in s_subs.split(",") if x.strip()],
+                    "subreddits": parsed_subs,
+                    "instruments": {
+                        "pad": s_pad,
+                        "bass": s_bass,
+                        "keys": s_keys,
+                        "melody": s_melody,
+                    },
                     "bpm": int(s_bpm),
                     "meter": s_meter,
                     "swing": float(s_swing),

@@ -223,7 +223,7 @@ button.full {
 <div class="dev" id="dev">
   <div class="hz"></div>
   <div class="top">
-    <span>PROTO v0.1 // RAW SCROLL SYNTH</span>
+    <span>scroll prototype</span>
     <span class="badge-proto" id="status-tag">&#9679; IDLE</span>
   </div>
 

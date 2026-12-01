@@ -10,6 +10,11 @@ meter: 6/8
 swing: 0.07
 cutoff: 640
 arp_mode: random
+instruments:
+  pad: warm_pad
+  bass: upright_warm
+  keys: felt_piano
+  melody: flute_air
 drums:
   kicks:
   - 0

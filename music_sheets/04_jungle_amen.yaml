@@ -12,6 +12,11 @@ meter: 4/4
 swing: 0.03
 cutoff: 2300
 arp_mode: down
+instruments:
+  pad: dream_bell
+  bass: mellow_sub
+  keys: rhodes_ep
+  melody: soft_lead
 drums:
   kicks:
   - 0

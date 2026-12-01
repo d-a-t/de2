@@ -12,6 +12,11 @@ meter: 6/8
 swing: 0.03
 cutoff: 1480
 arp_mode: pingpong
+instruments:
+  pad: glass_choir
+  bass: mellow_sub
+  keys: bell_fm
+  melody: music_box
 drums:
   kicks:
   - 0

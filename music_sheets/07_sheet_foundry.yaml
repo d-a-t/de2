@@ -10,6 +10,11 @@ meter: 4/4
 swing: 0.04
 cutoff: 1450
 arp_mode: pingpong
+instruments:
+  pad: warm_pad
+  bass: upright_warm
+  keys: rhodes_ep
+  melody: marimba_bell
 drums:
   kicks:
   - 0

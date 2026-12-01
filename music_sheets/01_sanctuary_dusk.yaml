@@ -16,6 +16,11 @@ meter: 4/4
 swing: 0.05
 cutoff: 680
 arp_mode: up
+instruments:
+  pad: warm_pad
+  bass: sub_sine
+  keys: rhodes_ep
+  melody: flute_air
 drums:
   kicks:
   - 0

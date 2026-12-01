@@ -12,6 +12,11 @@ meter: 4/4
 swing: 0.14
 cutoff: 890
 arp_mode: down
+instruments:
+  pad: tape_strings
+  bass: upright_warm
+  keys: felt_piano
+  melody: muted_horn
 drums:
   kicks:
   - 0
