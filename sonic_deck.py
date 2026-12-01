@@ -550,6 +550,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     const layerOn = { pad: true, bass: true, beat: true, keys: true, melody: true };
     const layerVol = { pad: 50, bass: 100, beat: 100, keys: 100, melody: 100 };
 
+    // converting note names like "Bb2" or "C#4" into raw Hz so Web Audio doesn't cry.
+    // formula is just standard equal temperament around A4 = 440Hz, nothing fancy,
+    // just me praying I didn't mess up the sharp/flat offsets at 3am.
     const NOTE_OFFSETS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     function noteToHz(n) {
         if (typeof n === "number") return n;
@@ -564,6 +567,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
+    // hydrating all the YAML music sheets passed in from Python.
+    // each sheet brings its own BPM, meter, swing, LPF cutoff, arp pattern,
+    // instrument presets, per-layer mix volumes, and chord progression bars.
     const RAW_SHEETS = __SHEETS_DATA__;
     const SHEETS = RAW_SHEETS.map(s => ({
         id: s.id || "sheet",
@@ -592,6 +598,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     let activeSheetIdx = 0;
     let PROGRESSION = SHEETS[0].bars;
 
+    // 16th-note step grids for each time signature.
+    // kicks/snares/hats are step indices where drums fire; accent marks strong beats
+    // where keys/bass get a little extra emphasis so odd meters like 5/4 & 7/8 still groove.
     const METERS = {
         "4/4": { steps: 16, kicks: [0, 6, 10], snares: [4, 12], hats: [0, 2, 4, 6, 8, 10, 12, 14], accent: [0, 8] },
         "3/4": { steps: 12, kicks: [0, 6], snares: [4, 8], hats: [0, 2, 4, 6, 8, 10], accent: [0, 4] },
@@ -632,6 +641,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     let intermissionPendingReturn = false;
     let preIntermissionSheetIdx = 0;
 
+    // switches sheets when you click to a different app tab (FEED, NOTEPAD, SETTINGS, etc.)
+    // unless the current sheet already lists that view, because constantly restarting tracks is annoying.
     function selectSheetByView(viewName) {
         if (!$("auto-sample") || !$("auto-sample").checked) return false;
         const v = (viewName || "").toUpperCase();
@@ -651,6 +662,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return false;
     }
 
+    // picks a random sheet matching a BPM window + mood list (ignoring intermission/loading tracks).
+    // if the current sheet already qualifies, we stay put so the music doesn't have ADHD.
     function pickRandomSheetInRange(minBpm, maxBpm, preferredMoods) {
         let candidates = SHEETS
             .map((sh, i) => ({ sh, i }))
@@ -668,6 +681,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return candidates[Math.floor(Math.random() * candidates.length)].i;
     }
 
+    // when the user hits "LOAD NEXT SIDE" and the cassette spool animation plays,
+    // swap to a brief LOADING/INTERMISSION sheet for ~4.5s, then hand back to the feed.
     function triggerIntermissionSheet(reasonLabel) {
         if ($("auto-sample") && !$("auto-sample").checked) return false;
         const pool = SHEETS
@@ -708,6 +723,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return true;
     }
 
+    // watches scroll speed & reading state on the FEED tab to auto-DJ between chill ambient
+    // (when idle/reading), mid-tempo lofi (cruising), and fast cyber/breakbeat (doomscrolling).
     function evaluateAdaptiveSheet(activeVelocity, threshold) {
         if (!$("auto-sample") || !$("auto-sample").checked) return;
         if (activeView !== "FEED" || lastDetectedAtm) return;
@@ -751,6 +768,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         sel.value = String(activeSheetIdx);
     }
 
+    // easing curves for gliding Base Tempo when switching sheets so it feels like
+    // a tape deck changing speed instead of snapping abruptly between BPMs.
     function easeLerp(t, mode) {
         const x = Math.max(0, Math.min(1, t));
         if (mode === "linear") return x;
@@ -831,6 +850,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
     }
 
+    // boots up the whole Web Audio graph once the user finally clicks a button (browser autoplay rules, sigh).
+    // signal chain: 5 layer gain buses -> master gain -> dynamics compressor (saves laptop speakers) -> destination.
+    // also spins up the continuous 5-oscillator pad + low-pass filter + 0.14 Hz breathing LFO.
     function initializeAudio() {
         if (ctxState.context) return;
         let AudioContextClass = null;
@@ -890,6 +912,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         applyPadInstrument((SHEETS[activeSheetIdx].instruments || {}).pad);
     }
 
+    // re-voices the 5 continuously-running pad oscillators without stopping them,
+    // tweaking waveform shapes (sine vs triangle), cent detuning, and filter resonance (Q):
+    // - warm_pad:     soft sine/triangle stack with tiny ±3..5 cent chorus detune (cozy lo-fi blanket)
+    // - glass_choir:  pure sines with ±1200 cent (±1 octave) voices & higher Q (icy, airy cathedral halo)
+    // - tape_strings: triangle-heavy with wider ±8..12 cent detune (wobbly VHS string ensemble)
+    // - organ_swell:  adds +1200 (octave) & +1902 (octave+fifth) harmonics (warm drawbar organ vibe)
+    // - dream_bell:   detuned fifth (+702c) & octave (+1204c) shimmer with resonant Q=1.7 (sparkly ambient pad)
     function applyPadInstrument(padType) {
         if (!ctxState.padOscs.length || !ctxState.context) return;
         const p = padType || "warm_pad";
@@ -909,6 +938,30 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         });
     }
 
+    // triggers a single one-shot note for bass, keys, or melody using whatever instrument preset
+    // the current YAML sheet asked for. all built from raw Web Audio oscillators/filters/noise
+    // because importing 500MB of soundfonts for a Streamlit app would be unhinged:
+    //
+    // BASSES (low-end anchor, 1-2 octaves below chords):
+    // - tape_bass / acid_saw / reese_bass: triangle body swept through a closing low-pass filter (480Hz -> 140Hz) + sub-octave sine underneath
+    // - mellow_sub:   clean sine fundamental + gentle 2nd harmonic triangle transient (pillowy sub bass)
+    // - fm_pluck:     triangle with a subtle downward pitch droop + 40ms 2x sine click (tight synth pluck)
+    // - upright_warm: acoustic-ish triangle body + short 50ms octave woody thump
+    // - (default sub_sine): pure, unadorned sine wave for maximum sub weight
+    //
+    // KEYS (arpeggiated chord voicings):
+    // - felt_piano / synth_clav: low-passed triangle (capped at 1350Hz so it sounds muffled like felt hammers) + soft sub-octave body thump
+    // - kalimba_ep / chiptune_sq: sine tone + tiny 35ms 3rd-harmonic triangle tine ping
+    // - pluck_harp:   triangle string body + 70ms 2x sine pluck overtone
+    // - bell_fm:      long-tail sine fundamental + slower-decaying octave sine shimmer
+    // - (default rhodes_ep): warm triangle fundamental + 2x sine bell-tine overtone
+    //
+    // MELODY (top-line hooks):
+    // - flute_air:    soft sine note + 55ms high-passed white noise puff (3200Hz) to fake breathy airiness
+    // - muted_horn / brass_saw: triangle opening *up* through a low-pass filter (420Hz -> 1150Hz) for a brassy swell
+    // - music_box / chip_lead: delicate sine + octave overtone sparkle
+    // - marimba_bell: punchy sine + ultra-short 28ms 4x harmonic mallet knock
+    // - (default soft_lead): detuned triangle + slightly sharp (1.003x) sine layer for gentle chorus width
     function playInstrument(role, instr, freq, at, dur, vol, dest) {
         const ctx = ctxState.context;
         if (!ctx || !dest) return;
@@ -986,6 +1039,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
     }
 
+    // bare-bones oscillator note helper: optional `endFrequency` lets kicks/bass plucks pitch-drop smoothly.
     function tone(frequency, at, duration, volume, type, destination, endFrequency) {
         const context = ctxState.context;
         const oscillator = context.createOscillator();
@@ -1001,6 +1055,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         oscillator.stop(at + duration + 0.01);
     }
 
+    // generates a short burst of high-passed white noise (used for snares, hi-hats, and flute breath).
     function noise(at, duration, volume, destination, frequency) {
         const context = ctxState.context;
         const buffer = context.createBuffer(1, Math.max(1, Math.ceil(context.sampleRate * duration)), context.sampleRate);
@@ -1044,6 +1099,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return keys[step % n];
     }
 
+    // core 16th-note step sequencer: runs on Web Audio's lookahead clock (`at`).
+    // handles bar wrap-around, bar-quantized time signature changes, pad chord glides,
+    // kick/snare/hat synthesis, arpeggiated keys (with extra sparkle if a comments modal is open), and melody.
     function playStep(at) {
         const sh = SHEETS[activeSheetIdx];
         let spec = METERS[activeMeter] || METERS["4/4"];
@@ -1112,6 +1170,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         stepInBar++;
     }
 
+    // plays tuned UI sound effects (save, upvote, downvote, dock, transmit, etc.)
+    // pulled straight from the *active chord* so clicking buttons in the feed never clashes with the music.
     function playTunedInteraction(kind, label) {
         if (!$("interact-sfx").checked) return;
         interactCount++;
@@ -1228,6 +1288,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         lastScrollAt = now;
     }
 
+    // hooks into the parent Streamlit feed container to measure scroll velocity.
+    // ignores sudden scrollHeight jumps (>24px) from lazy-loaded images/fallback SVGs ("SHIFTS FILTERED")
+    // so DOM reflows don't randomly spike the BPM like the old Scroll Synth prototype did.
     function connectFeedSensor() {
         detectActiveView();
         if (feedEl && feedEl.isConnected) return true;
@@ -1278,6 +1341,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
     }
 
+    // 40Hz main control loop (every 25ms):
+    // 1) lerps Base Tempo toward newly selected sheets
+    // 2) decays scroll velocity exponentially so tempo settles smoothly after you stop scrolling
+    // 3) applies exponential BPM damping (`1 - exp(-dt / damping)`) so tempo glides instead of jittering
+    // 4) schedules upcoming 16th-note steps within a 120ms Web Audio lookahead horizon (with swing)
+    // 5) pushes live HUD telemetry to the bottom visualizer bar
     function refreshControls() {
         const threshold = Number($("threshold").value);
         const lift = Number($("lift").value);
@@ -1415,6 +1484,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return { left: 260, top: 140, width: 320, height: 880 };
     }
 
+    // injects a floating cyber-drawer tooltip (`#formica-left-tip`) into the parent document
+    // so hovering any Sonic Deck control slides out a hint without getting clipped by the iframe bounds.
     function ensureLeftTipBar() {
         try {
             const pDoc = window.parent.document;
@@ -1472,6 +1543,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
     }
 
+    // anchors the tooltip drawer to the left edge of the deck if >=165px fits,
+    // flips it to the right edge if the left side is too cramped, or overlays inside if super narrow.
     function positionLeftTipBar(bar, el, isOpen) {
         if (!bar) return;
         const rect = getDeckRect();
@@ -1710,6 +1783,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         refreshControls();
     });
 
+    // peeks at the currently open post's subreddit badge and either loads a matching YAML sheet
+    // or shifts base BPM + pad filter cutoff to match the subreddit's vibe (ambient vs cyber vs analog).
     let lastDetectedAtm = null;
     function checkSubredditAtmosphere() {
         try {
