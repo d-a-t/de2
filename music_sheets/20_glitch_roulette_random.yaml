@@ -14,6 +14,12 @@ instruments:
   bass: fm_pluck
   keys: kalimba_ep
   melody: music_box
+volumes:
+  pad: 50
+  bass: 100
+  beat: 100
+  keys: 100
+  melody: 100
 drums:
   kicks:
   - 0

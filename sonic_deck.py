@@ -269,11 +269,17 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .layers button {
     grid-column: span 2;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
     border: 1px solid #343d55;
     color: #b9c3d8;
-    text-align: center;
+    text-align: left;
     font: 700 9px 'Space Mono', 'Courier New', monospace;
-    padding: 5px 4px;
+    padding: 6px 6px 7px;
     transform: none;
 }
 .layers button:nth-child(n+4) {
@@ -283,6 +289,45 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     border-color: #00f5ff;
     background: #00f5ff;
     color: #0b0e14;
+}
+.layers button .l-name {
+    white-space: nowrap;
+}
+.layers button .l-pct {
+    font-size: 8px;
+    opacity: .78;
+    white-space: nowrap;
+}
+.layers button .lvol-hit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 11px;
+    cursor: ew-resize;
+    z-index: 2;
+}
+.layers button .lvol-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(11, 14, 20, .82);
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+.layers button:hover .lvol-track,
+.layers button.vol-active .lvol-track {
+    opacity: 1;
+}
+.layers button .lvol-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff007f, #ffe600);
+    box-shadow: 0 0 6px rgba(255, 230, 0, .65);
 }
 
 .sheet-row {
@@ -406,14 +451,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         <button type="button" data-sig="7/8" aria-pressed="false">7/8</button>
       </div>
     </div>
-    <div class="control" data-label="INSTRUMENT LAYERS" data-hint="Toggle individual synth voices (Pad, Bass, Beat, Keys, Melody) live.">
-      <div class="control-head"><span>INSTRUMENT LAYERS</span><span style="color:#00f5ff;font-size:9px">5 VOICES</span></div>
+    <div class="control" data-label="INSTRUMENT LAYERS" data-hint="Click button to mute/unmute; hover bottom outline to drag volume or use mouse wheel.">
+      <div class="control-head"><span>INSTRUMENT LAYERS</span><span style="color:#00f5ff;font-size:9px">HOVER BAR = VOL</span></div>
       <div class="layers">
-        <button type="button" data-layer="pad" aria-pressed="true">&#10022; PAD</button>
-        <button type="button" data-layer="bass" aria-pressed="true">&#9644; BASS</button>
-        <button type="button" data-layer="beat" aria-pressed="true">&#9673; BEAT</button>
-        <button type="button" data-layer="keys" aria-pressed="true">&#9834; KEYS</button>
-        <button type="button" data-layer="melody" aria-pressed="true">&#9835; MELODY</button>
+        <button type="button" data-layer="pad" aria-pressed="true"><span class="l-name">&#10022; PAD</span><span class="l-pct">50%</span><span class="lvol-hit"><span class="lvol-track"><i class="lvol-fill" style="width:50%"></i></span></span></button>
+        <button type="button" data-layer="bass" aria-pressed="true"><span class="l-name">&#9644; BASS</span><span class="l-pct">100%</span><span class="lvol-hit"><span class="lvol-track"><i class="lvol-fill" style="width:100%"></i></span></span></button>
+        <button type="button" data-layer="beat" aria-pressed="true"><span class="l-name">&#9673; BEAT</span><span class="l-pct">100%</span><span class="lvol-hit"><span class="lvol-track"><i class="lvol-fill" style="width:100%"></i></span></span></button>
+        <button type="button" data-layer="keys" aria-pressed="true"><span class="l-name">&#9834; KEYS</span><span class="l-pct">100%</span><span class="lvol-hit"><span class="lvol-track"><i class="lvol-fill" style="width:100%"></i></span></span></button>
+        <button type="button" data-layer="melody" aria-pressed="true"><span class="l-name">&#9835; MELODY</span><span class="l-pct">100%</span><span class="lvol-hit"><span class="lvol-track"><i class="lvol-fill" style="width:100%"></i></span></span></button>
       </div>
     </div>
   </div>
@@ -430,7 +475,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     <div class="control" data-label="SHEET TRANSITION" data-hint="How smoothly Base Tempo glides when switching to a new sheet (duration + curve).">
       <div class="control-head"><label for="base-lerp-dur">SHEET TRANSITION</label><span><output id="base-lerp-value">1.8</output> sec</span></div>
       <div class="sheet-row" style="margin-top:1px">
-        <input id="base-lerp-dur" type="range" min="0.2" max="6.0" step="0.2" value="1.8" style="flex:1 1 0;min-width:0" aria-label="Base tempo lerp duration in seconds">
+        <input id="base-lerp-dur" type="range" min="0.0" max="6.0" step="0.2" value="1.8" style="flex:1 1 0;min-width:0" aria-label="Base tempo lerp duration in seconds">
         <select id="base-lerp-mode" class="sheet-select" style="flex:0 0 auto;width:auto;max-width:104px" aria-label="Base tempo lerp interpolation method">
           <option value="smoothstep">SMOOTHSTEP</option>
           <option value="linear">LINEAR</option>
@@ -442,7 +487,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     </div>
     <div class="control" data-label="TEMPO DAMPING" data-hint="How gently current BPM catches up to Target BPM (higher = smoother glide).">
       <div class="control-head"><label for="smoothing">TEMPO DAMPING</label><span><output id="smoothing-value">0.6</output> sec</span></div>
-      <input id="smoothing" type="range" min="0.1" max="4.0" step="0.1" value="0.6" aria-label="Tempo smoothing duration in seconds">
+      <input id="smoothing" type="range" min="0.0" max="4.0" step="0.1" value="0.6" aria-label="Tempo smoothing duration in seconds">
     </div>
   </div>
 
@@ -478,6 +523,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     __VIZ_BRIDGE__
     const ctxState = { context: null, master: null, layers: {}, padOscs: [], padFilter: null, padLfo: null, running: false };
     const layerOn = { pad: true, bass: true, beat: true, keys: true, melody: true };
+    const layerVol = { pad: 50, bass: 100, beat: 100, keys: 100, melody: 100 };
 
     const NOTE_OFFSETS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
     function noteToHz(n) {
@@ -507,6 +553,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         cutoff: Number(s.cutoff || 950),
         arpMode: (s.arp_mode || "up").toLowerCase(),
         instruments: Object.assign({ pad: "warm_pad", bass: "sub_sine", keys: "rhodes_ep", melody: "soft_lead" }, s.instruments || {}),
+        volumes: Object.assign({ pad: 50, bass: 100, beat: 100, keys: 100, melody: 100 }, s.volumes || {}),
         drums: s.drums || { kicks: [0, 8], snares: [4, 12], hats: [0, 2, 4, 6, 8, 10, 12, 14] },
         bars: (s.bars || []).map(b => ({
             name: b.name || "CHORD",
@@ -555,7 +602,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     let lastKeyAt = 0;
     let lastSheetSwitchAt = 0;
     let readingFocusUntil = 0;
-    let endlessScrollUntil = 0;
+    let intermissionUntil = 0;
+    let lastSpoolActive = false;
+    let intermissionPendingReturn = false;
+    let preIntermissionSheetIdx = 0;
 
     function selectSheetByView(viewName) {
         if (!$("auto-sample") || !$("auto-sample").checked) return false;
@@ -579,6 +629,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     function pickRandomSheetInRange(minBpm, maxBpm, preferredMoods) {
         let candidates = SHEETS
             .map((sh, i) => ({ sh, i }))
+            .filter(x => x.sh.mood !== "LOADING" && x.sh.mood !== "INTERMISSION")
             .filter(x => x.sh.bpm >= minBpm && x.sh.bpm <= maxBpm);
         if (!candidates.length) return -1;
         if (preferredMoods && preferredMoods.length) {
@@ -592,20 +643,64 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         return candidates[Math.floor(Math.random() * candidates.length)].i;
     }
 
+    function triggerIntermissionSheet(reasonLabel) {
+        if ($("auto-sample") && !$("auto-sample").checked) return false;
+        const pool = SHEETS
+            .map((sh, i) => ({ sh, i }))
+            .filter(x => x.sh.mood === "LOADING" || x.sh.mood === "INTERMISSION");
+        if (!pool.length) return false;
+        const cur = SHEETS[activeSheetIdx];
+        if (cur && cur.mood !== "LOADING" && cur.mood !== "INTERMISSION") {
+            preIntermissionSheetIdx = activeSheetIdx;
+        }
+        const choices = pool.length > 1 ? pool.filter(x => x.i !== activeSheetIdx) : pool;
+        const chosen = choices[Math.floor(Math.random() * choices.length)];
+        lastSheetSwitchAt = performance.now();
+        intermissionUntil = performance.now() + 4500;
+        intermissionPendingReturn = true;
+        selectSheet(chosen.i, reasonLabel || "INTERMISSION // NEXT SIDE");
+        return true;
+    }
+
+    function resumeFeedAfterIntermission(reasonLabel) {
+        intermissionUntil = 0;
+        intermissionPendingReturn = false;
+        if ($("auto-sample") && !$("auto-sample").checked) return false;
+        const feedPool = SHEETS
+            .map((sh, i) => ({ sh, i }))
+            .filter(x => x.sh.mood !== "LOADING" && x.sh.mood !== "INTERMISSION")
+            .filter(x => ["AMBIENT", "LOFI", "DREAMY", "CALM", "NOSTALGIC", "UPLIFTING"].includes(x.sh.mood) || x.sh.views.includes("FEED"));
+        const fallbackPool = SHEETS
+            .map((sh, i) => ({ sh, i }))
+            .filter(x => x.sh.mood !== "LOADING" && x.sh.mood !== "INTERMISSION");
+        const pool = feedPool.length ? feedPool : fallbackPool;
+        if (!pool.length) return false;
+        const fresh = pool.length > 1 ? pool.filter(x => x.i !== preIntermissionSheetIdx && x.i !== activeSheetIdx) : pool;
+        const pickFrom = fresh.length ? fresh : pool;
+        const chosen = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+        lastSheetSwitchAt = performance.now();
+        selectSheet(chosen.i, reasonLabel || "NEW POSTS LOADED");
+        return true;
+    }
+
     function evaluateAdaptiveSheet(activeVelocity, threshold) {
         if (!$("auto-sample") || !$("auto-sample").checked) return;
         if (activeView !== "FEED" || lastDetectedAtm) return;
         const now = performance.now();
-        if (now - lastSheetSwitchAt < 850) return;
+        if (now < intermissionUntil) return;
+        if (now - lastSheetSwitchAt < 500) return;
 
         let targetIdx = -1;
         let reason = "";
-        if (activeVelocity >= threshold || now < endlessScrollUntil) {
+        if (activeVelocity >= threshold) {
             targetIdx = pickRandomSheetInRange(118, 200, ["CYBER", "BREAKBEAT"]);
-            reason = now < endlessScrollUntil ? "ENDLESS SCROLL" : "FAST SCROLL";
-        } else if (now < readingFocusUntil && activeVelocity < 65) {
-            targetIdx = pickRandomSheetInRange(50, 76, ["AMBIENT", "CALM"]);
-            reason = "READING POST";
+            reason = "FAST SCROLL";
+        } else if ((now < readingFocusUntil || (now - lastScrollAt >= 320)) && activeVelocity < 25) {
+            const cur = SHEETS[activeSheetIdx];
+            if (now < readingFocusUntil || !cur || ["CYBER", "BREAKBEAT"].includes(cur.mood)) {
+                targetIdx = pickRandomSheetInRange(50, 96, ["AMBIENT", "CALM", "LOFI"]);
+                reason = now < readingFocusUntil ? "READING POST" : "SCROLL IDLE";
+            }
         } else if (activeVelocity >= 25 && activeVelocity < threshold * 0.55) {
             targetIdx = pickRandomSheetInRange(77, 115, ["LOFI", "DREAMY", "EXPERIMENTAL", "NOSTALGIC"]);
             reason = "SLOW SCROLL";
@@ -660,6 +755,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
         if ($("sheet-select")) $("sheet-select").value = String(activeSheetIdx);
         const inst = sh.instruments || {};
+        const vols = sh.volumes || { pad: 50, bass: 100, beat: 100, keys: 100, melody: 100 };
+        ["pad", "bass", "beat", "keys", "melody"].forEach(name => {
+            layerVol[name] = Math.max(0, Math.min(100, Number(vols[name] ?? (name === "pad" ? 50 : 100))));
+            syncLayerButtonUI(name);
+            setLayerGain(name, computeLayerGain(name));
+        });
         const shortInst = [inst.pad, inst.bass, inst.keys, inst.melody].map(x => (x || "").split("_")[0].toUpperCase()).join("/");
         if ($("sheet-mood")) $("sheet-mood").textContent = sh.mood + " · " + shortInst;
         if ($("arp-lbl")) $("arp-lbl").textContent = sh.arpMode.toUpperCase();
@@ -677,6 +778,24 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         if (reason) {
             $("state").textContent = "SHEET: " + sh.title.toUpperCase() + " (" + reason + ")";
         }
+    }
+
+    function computeLayerGain(name) {
+        if (!layerOn[name]) return 0;
+        const base = name === "melody" ? 0.36 : 0.45;
+        const pct = Math.max(0, Math.min(100, layerVol[name] ?? 100));
+        return base * (pct / 100);
+    }
+
+    function syncLayerButtonUI(name) {
+        const btn = document.querySelector('[data-layer="' + name + '"]');
+        if (!btn) return;
+        const pct = Math.round(layerVol[name] ?? 100);
+        btn.setAttribute("aria-pressed", String(layerOn[name]));
+        const pctEl = btn.querySelector(".l-pct");
+        if (pctEl) pctEl.textContent = pct + "%";
+        const fillEl = btn.querySelector(".lvol-fill");
+        if (fillEl) fillEl.style.width = pct + "%";
     }
 
     function setLayerGain(name, value) {
@@ -707,7 +826,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
         ["pad", "bass", "beat", "keys", "melody"].forEach(name => {
             const gain = context.createGain();
-            gain.gain.value = layerOn[name] ? (name === "melody" ? 0.36 : 0.45) : 0;
+            gain.gain.value = computeLayerGain(name);
             gain.connect(master);
             ctxState.layers[name] = gain;
         });
@@ -1149,9 +1268,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
 
         const timeSinceInput = now - lastScrollAt;
-        const activeVelocity = timeSinceInput < 2200
-            ? scrollVelocity * Math.exp(-Math.max(0, timeSinceInput - 180) / 650)
+        const activeVelocity = timeSinceInput < 1100
+            ? scrollVelocity * Math.exp(-Math.max(0, timeSinceInput - 40) / 220)
             : 0;
+        if (timeSinceInput >= 1100) scrollVelocity = 0;
         const linkedTempo = $("scroll-link").checked && sensorAttached
             ? Math.min(lift, activeVelocity / threshold * lift)
             : 0;
@@ -1383,12 +1503,61 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         });
     });
 
+    function setLayerVolumeFromClientX(button, clientX) {
+        const name = button.dataset.layer;
+        const rect = button.getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+        const pct = Math.round(frac * 100);
+        layerVol[name] = pct;
+        if (pct > 0 && !layerOn[name]) layerOn[name] = true;
+        syncLayerButtonUI(name);
+        setLayerGain(name, computeLayerGain(name));
+        $("state").textContent = name.toUpperCase() + " VOLUME: " + pct + "%";
+    }
+
     document.querySelectorAll("[data-layer]").forEach(button => {
+        const name = button.dataset.layer;
+        const hit = button.querySelector(".lvol-hit");
+        let draggingVol = false;
+        let suppressClick = false;
+
+        if (hit) {
+            hit.addEventListener("pointerdown", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                draggingVol = true;
+                suppressClick = true;
+                button.classList.add("vol-active");
+                setLayerVolumeFromClientX(button, event.clientX);
+            });
+            window.addEventListener("pointermove", event => {
+                if (!draggingVol) return;
+                setLayerVolumeFromClientX(button, event.clientX);
+            });
+            window.addEventListener("pointerup", () => {
+                if (!draggingVol) return;
+                draggingVol = false;
+                button.classList.remove("vol-active");
+                setTimeout(() => { suppressClick = false; }, 0);
+            });
+        }
+
+        button.addEventListener("wheel", event => {
+            event.preventDefault();
+            const delta = event.deltaY < 0 ? 5 : -5;
+            const nextPct = Math.max(0, Math.min(100, (layerVol[name] ?? 100) + delta));
+            layerVol[name] = nextPct;
+            if (nextPct > 0 && !layerOn[name]) layerOn[name] = true;
+            syncLayerButtonUI(name);
+            setLayerGain(name, computeLayerGain(name));
+            $("state").textContent = name.toUpperCase() + " VOLUME: " + nextPct + "%";
+        }, { passive: false });
+
         button.addEventListener("click", () => {
-            const name = button.dataset.layer;
+            if (suppressClick) return;
             layerOn[name] = !layerOn[name];
-            button.setAttribute("aria-pressed", String(layerOn[name]));
-            setLayerGain(name, layerOn[name] ? (name === "melody" ? 0.36 : 0.45) : 0);
+            syncLayerButtonUI(name);
+            setLayerGain(name, computeLayerGain(name));
         });
     });
 
@@ -1520,12 +1689,37 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         } catch (e) {}
     }
 
+    function checkSpoolingIntermission() {
+        try {
+            const spoolGo = !!(window.parent && window.parent.document.querySelector(".spool.go"));
+            const now = performance.now();
+            if (spoolGo) {
+                intermissionUntil = Math.max(intermissionUntil, now + 2500);
+                intermissionPendingReturn = true;
+                if (!lastSpoolActive) {
+                    const cur = SHEETS[activeSheetIdx];
+                    if (!cur || (cur.mood !== "LOADING" && cur.mood !== "INTERMISSION")) {
+                        triggerIntermissionSheet("NEXT SIDE SPOOLING");
+                    }
+                }
+            } else if (lastSpoolActive) {
+                // Spooling just finished and new posts are now rendered
+                resumeFeedAfterIntermission("NEW POSTS LOADED");
+            } else if (intermissionPendingReturn && now >= intermissionUntil) {
+                // Fallback if click triggered intermission without catching .spool.go
+                resumeFeedAfterIntermission("NEW POSTS LOADED");
+            }
+            lastSpoolActive = spoolGo;
+        } catch (e) {}
+    }
+
     setInterval(() => {
         if (!connectFeedSensor() && !sensorAttached) {
             $("sensor").textContent = activeView + " VIEW // SELECT* & MANUAL TUNER ACTIVE";
         }
         connectSideScrollSensor();
         checkSubredditAtmosphere();
+        checkSpoolingIntermission();
     }, 150);
     setInterval(refreshControls, 25);
 
@@ -1558,7 +1752,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
                 } else if (txt.includes("SAVED")) {
                     playTunedInteraction("unsave", "REMOVED FROM MEM.");
                 } else if (txt.includes("LOAD NEXT SIDE") || txt.includes("GENERATE MORE")) {
-                    endlessScrollUntil = performance.now() + 8000;
+                    triggerIntermissionSheet(txt.includes("GENERATE") ? "LOREM TAPE INTERMISSION" : "NEXT SIDE INTERMISSION");
                     playTunedInteraction("load", txt.includes("GENERATE") ? "LOREM TAPE GEN" : "LOAD NEXT SIDE");
                 } else if (txt.includes("COMMENTS WINDOW") || txt.includes("SIDE COMMENTS") || txt.includes("OPEN TO SIDE")) {
                     readingFocusUntil = performance.now() + 9000;

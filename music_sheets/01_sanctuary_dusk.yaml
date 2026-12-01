@@ -21,6 +21,12 @@ instruments:
   bass: sub_sine
   keys: rhodes_ep
   melody: flute_air
+volumes:
+  pad: 50
+  bass: 100
+  beat: 100
+  keys: 100
+  melody: 100
 drums:
   kicks:
   - 0

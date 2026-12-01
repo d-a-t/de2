@@ -17,6 +17,12 @@ instruments:
   bass: mellow_sub
   keys: bell_fm
   melody: music_box
+volumes:
+  pad: 50
+  bass: 100
+  beat: 100
+  keys: 100
+  melody: 100
 drums:
   kicks:
   - 0

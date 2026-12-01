@@ -10,7 +10,17 @@ from data import SAMPLE, art, generate_lorem_posts, get_posts
 from local_player import player_html
 from music import MUSIC_DIR, clear_cover_cache, load_library
 from scroll_proto_player import scroll_proto_html
-from sheets import SHEETS_DIR, load_sheets, save_sheet
+from sheets import (
+    CHORD_PRESETS,
+    DRUM_PRESETS,
+    SHEETS_DIR,
+    format_melody_line,
+    generate_lofi_melody,
+    load_sheets,
+    parse_melody_line,
+    save_sheet,
+    sheet_to_yaml,
+)
 from sonic_deck import sonic_deck_html
 from spotify import has_keys
 from styles import APP_CSS
@@ -253,110 +263,370 @@ def render_feed_view(per):
             st.rerun()
 
 
+def _format_sync_subs(raw_subs):
+    out = []
+    for s in raw_subs or []:
+        sl = str(s).strip().lower()
+        if sl in ("all", "*"):
+            out.append("ALL SUBS (ANY)")
+        elif sl == "random":
+            out.append("RANDOM SUBS (SHUFFLE)")
+        else:
+            out.append(f"r/{s}")
+    return ", ".join(out) or "ALL SUBS (ANY)"
+
+
+def _drum_grid(drums):
+    rows = []
+    for label, key in (("KICK ", "kicks"), ("SNARE", "snares"), ("HAT  ", "hats")):
+        hits = set((drums or {}).get(key, []))
+        cells = "".join("●" if i in hits else "·" for i in range(16))
+        rows.append(f"{label}: {cells}")
+    return "\n".join(rows)
+
+
+def _load_sheet_into_maker(sh, title_suffix=""):
+    """Copy a sheet's properties into session_state keys for the visual Sheet Maker."""
+    S["mk_title"] = f"{sh.get('title', 'Custom Sheet')}{title_suffix}"
+    S["mk_artist"] = sh.get("artist", "Custom Synth")
+    mood_opts = ["ambient", "lofi", "dreamy", "calm", "loading", "intermission", "cyber", "breakbeat", "experimental", "studio", "technical", "nostalgic", "uplifting"]
+    S["mk_mood"] = sh.get("mood", "lofi") if sh.get("mood") in mood_opts else "lofi"
+    S["mk_bpm"] = max(55, min(170, int(sh.get("bpm", 88))))
+    S["mk_meter"] = sh.get("meter", "4/4") if sh.get("meter") in ["4/4", "3/4", "6/8", "5/4", "7/8"] else "4/4"
+    S["mk_arp"] = sh.get("arp_mode", "up") if sh.get("arp_mode") in ["up", "down", "pingpong", "random"] else "up"
+    S["mk_swing"] = float(sh.get("swing", 0.05))
+    S["mk_cutoff"] = max(400, min(3000, int(sh.get("cutoff", 1050))))
+
+    raw_subs = [str(x).strip() for x in (sh.get("subreddits") or [])]
+    low_subs = [x.lower() for x in raw_subs]
+    if "all" in low_subs or "*" in low_subs:
+        S["mk_sub_mode"] = "ALL SUBS (all)"
+        S["mk_subs_txt"] = "VaporwaveAesthetics, CozyPlaces"
+    elif "random" in low_subs:
+        S["mk_sub_mode"] = "RANDOM SUBS (random)"
+        S["mk_subs_txt"] = "VaporwaveAesthetics, CozyPlaces"
+    else:
+        S["mk_sub_mode"] = "CUSTOM SUBS"
+        S["mk_subs_txt"] = ", ".join(raw_subs) or "ambientmusic, slowliving"
+
+    inst = sh.get("instruments") or {}
+    S["mk_pad_inst"] = inst.get("pad", "warm_pad")
+    S["mk_bass_inst"] = inst.get("bass", "sub_sine")
+    S["mk_keys_inst"] = inst.get("keys", "rhodes_ep")
+    S["mk_mel_inst"] = inst.get("melody", "soft_lead")
+
+    vols = sh.get("volumes") or {}
+    S["mk_pad_vol"] = int(vols.get("pad", 50))
+    S["mk_bass_vol"] = int(vols.get("bass", 100))
+    S["mk_beat_vol"] = int(vols.get("beat", 100))
+    S["mk_keys_vol"] = int(vols.get("keys", 100))
+    S["mk_mel_vol"] = int(vols.get("melody", 100))
+
+    bars = sh.get("bars") or []
+    S["mk_num_bars"] = max(1, min(4, len(bars) or 2))
+    for bi in range(4):
+        b = bars[bi] if bi < len(bars) else {}
+        cname = b.get("name", "Am9")
+        S[f"mk_bar_chord_{bi}"] = cname if cname in CHORD_PRESETS else "Custom"
+        S[f"mk_bar_bass_{bi}"] = str(b.get("bass", "A1"))
+        S[f"mk_bar_pad_{bi}"] = ", ".join(str(x) for x in (b.get("pad") or ["A2", "C3", "E3", "G3", "B3"]))
+        S[f"mk_bar_keys_{bi}"] = ", ".join(str(x) for x in (b.get("keys") or ["E4", "G4", "A4", "B4", "C5"]))
+        S[f"mk_bar_mel_{bi}"] = format_melody_line(b.get("melody"))
+
+
+def _load_blank_into_maker():
+    """Reset Sheet Maker fields to a clean blank sheet template."""
+    S["mk_title"] = ""
+    S["mk_artist"] = ""
+    S["mk_mood"] = "lofi"
+    S["mk_bpm"] = 88
+    S["mk_meter"] = "4/4"
+    S["mk_arp"] = "up"
+    S["mk_swing"] = 0.05
+    S["mk_cutoff"] = 1050
+    S["mk_sub_mode"] = "CUSTOM SUBS"
+    S["mk_subs_txt"] = ""
+    S["mk_pad_inst"] = "warm_pad"
+    S["mk_bass_inst"] = "sub_sine"
+    S["mk_keys_inst"] = "rhodes_ep"
+    S["mk_mel_inst"] = "soft_lead"
+    S["mk_pad_vol"] = 50
+    S["mk_bass_vol"] = 100
+    S["mk_beat_vol"] = 100
+    S["mk_keys_vol"] = 100
+    S["mk_mel_vol"] = 100
+    S["mk_num_bars"] = 2
+    for bi in range(4):
+        S[f"mk_bar_chord_{bi}"] = "Custom"
+        S[f"mk_bar_bass_{bi}"] = ""
+        S[f"mk_bar_pad_{bi}"] = ""
+        S[f"mk_bar_keys_{bi}"] = ""
+        S[f"mk_bar_mel_{bi}"] = format_melody_line([])
+
+
+def _init_maker_defaults():
+    if "mk_title" not in S:
+        _load_sheet_into_maker(sheets[0], title_suffix=" Remix")
+
+
+@st.dialog("SHEET MUSIC INSPECTOR", width="large")
+def open_sheet_window(sh, idx_s):
+    e = html.escape
+    title = sh.get("title", "Untitled")
+    artist = sh.get("artist", "Custom")
+    chords = " → ".join(b.get("name", "?") for b in sh.get("bars", []))
+    subs = _format_sync_subs(sh.get("subreddits", []))
+    inst = sh.get("instruments") or {}
+    vols = sh.get("volumes") or {}
+    mix_line = " · ".join(
+        f"{k.upper()}: {inst.get(k, 'drum') if k != 'beat' else 'kit'} ({vols.get(k, 50 if k == 'pad' else 100)}%)"
+        for k in ("pad", "bass", "beat", "keys", "melody")
+    )
+
+    st.markdown(
+        f'<div class="side-post-header">'
+        f'<div style="display:flex; justify-content:space-between; font-size:12px; color:var(--cyan); margin-bottom:4px;">'
+        f'<span>✦ SHEET #{idx_s+1:02d} · {e(str(sh.get("mood", "custom")).upper())}</span>'
+        f'<span>{sh.get("bpm", 90)} BPM · {e(sh.get("meter", "4/4"))} · ARP {e(str(sh.get("arp_mode", "up")).upper())}</span></div>'
+        f'<h4 style="font-size:24px;">{e(title)} — {e(artist)}</h4>'
+        f'<div style="font-size:13px; color:#cbd2e1; line-height:1.6; margin-top:6px;">'
+        f'<b>PROGRESSION:</b> <span style="color:var(--yellow)">{e(chords)}</span><br>'
+        f'<b>INSTRUMENTS &amp; MIX:</b> <span style="color:var(--cyan)">{e(mix_line)}</span><br>'
+        f'<b>SYNC SUBS:</b> {e(subs)} · <b>SWING:</b> {sh.get("swing", 0)} · <b>LPF:</b> {sh.get("cutoff", 950)} Hz · <b>FILE:</b> <code>{e(sh.get("_file", "fallback"))}</code>'
+        f'</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown('<div class="cap" style="font-size:12px;">BARS &amp; MELODY DETAILS »</div>', unsafe_allow_html=True)
+    for bi, bar in enumerate(sh.get("bars", [])):
+        pad_notes = ", ".join(str(x) for x in bar.get("pad", []))
+        key_notes = ", ".join(str(x) for x in bar.get("keys", []))
+        mel_line = format_melody_line(bar.get("melody"))
+        st.markdown(
+            f'<div class="sheet-bar-row">'
+            f'<b style="color:var(--yellow); font-size:14px;">BAR {bi+1}: {e(str(bar.get("name", "?")))}</b> '
+            f'<span style="color:var(--cyan);">(BASS: <code>{e(str(bar.get("bass", "?")))}</code>)</span><br>'
+            f'<b>PAD:</b> <code>{e(pad_notes)}</code><br>'
+            f'<b>KEYS:</b> <code>{e(key_notes)}</code><br>'
+            f'<span class="sheet-step-grid">MEL: {e(mel_line)}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    st.markdown('<div class="cap" style="font-size:12px; margin-top:8px;">DRUM PATTERN (16 STEPS) »</div>', unsafe_allow_html=True)
+    st.markdown(f'<pre class="sheet-step-grid" style="display:block; font-size:13px; margin-bottom:10px;">{e(_drum_grid(sh.get("drums")))}</pre>', unsafe_allow_html=True)
+
+    if st.button(
+        "⎘ CLONE INTO SHEET MAKER",
+        key=f"win_clone_{idx_s}",
+        use_container_width=True,
+        on_click=_load_sheet_into_maker,
+        args=(sh, " (Remix)"),
+    ):
+        st.toast(f"Loaded '{title}' into Sheet Maker!", icon="🎵")
+        st.rerun()
+
+    st.markdown('<div class="cap" style="font-size:12px; margin-top:10px;">COPY YAML (USE TOP-RIGHT COPY BUTTON) »</div>', unsafe_allow_html=True)
+    st.code(sheet_to_yaml(sh), language="yaml")
+
+
 def render_sheets_view():
+    _init_maker_defaults()
     st.markdown(
         f'<div class="plain" style="margin-bottom:10px;">'
-        f'MUSIC SHEETS FOLDER: <b style="color:var(--yellow)">{html.escape(str(SHEETS_DIR))}</b> ({len(sheets)} YAML SHEETS LOADED)<br>'
-        f'Drop <code>.yaml</code> music sheet files into this folder or create one below. The <b>SONIC DECK</b> dynamically samples chords, basslines, melodies, drums, and swing from these sheets.'
+        f'MUSIC SHEETS LIBRARY: <b style="color:var(--yellow)">{len(sheets)} SHEETS</b> in <code>{html.escape(str(SHEETS_DIR))}</code><br>'
+        f'Press any music sheet below to open its full-size inspector window with detailed chords, notes, drum grid, and copy/clone controls.'
         f'</div>',
         unsafe_allow_html=True,
     )
-    if st.button("↻ RELOAD SHEETS FROM DISK"):
-        st.rerun()
-    with st.container(height=340, border=False):
-        for idx_s, sh in enumerate(sheets):
-            chords = " → ".join(b.get("name", "?") for b in sh.get("bars", []))
-            raw_subs = sh.get("subreddits", [])
-            subs_fmt = []
-            for s in raw_subs:
-                sl = str(s).strip().lower()
-                if sl in ("all", "*"):
-                    subs_fmt.append("ALL SUBS (ANY)")
-                elif sl == "random":
-                    subs_fmt.append("RANDOM SUBS (SHUFFLE)")
-                else:
-                    subs_fmt.append(f"r/{s}")
-            subs = ", ".join(subs_fmt) or "ALL SUBS (ANY)"
-            inst = sh.get("instruments") or {}
-            inst_txt = " · ".join(f"{k.upper()}:{inst.get(k, 'default')}" for k in ("pad", "bass", "keys", "melody"))
-            mel = " ".join(str(n) if n else "·" for n in (sh.get("bars", [{}])[0].get("melody", [])[:12]))
-            st.markdown(
-                f'<div class="cmt-card" style="border-left-color:var(--yellow); margin-bottom:8px;">'
-                f'<div class="cmt-head"><span class="cmt-user">{idx_s+1:02d}. {html.escape(sh.get("title", "Untitled"))} — {html.escape(sh.get("artist", ""))}</span>'
-                f'<div><span class="cmt-pts high">{sh.get("bpm", 90)} BPM · {html.escape(sh.get("meter", "4/4"))}</span>'
-                f'<span class="cmt-pts pos" style="margin-left:4px;">{html.escape(str(sh.get("mood", "custom")).upper())} · ARP:{html.escape(str(sh.get("arp_mode", "up")).upper())}</span></div></div>'
-                f'<p class="cmt-msg"><b>CHORDS:</b> {html.escape(chords)}<br>'
-                f'<b>MELODY BAR 1:</b> <code>{html.escape(mel)}</code><br>'
-                f'<b>INSTRUMENTS:</b> <span style="color:var(--yellow)">{html.escape(inst_txt)}</span><br>'
-                f'<b>SYNC SUBS:</b> <span style="color:var(--cyan)">{html.escape(subs)}</span> · <b>SWING:</b> {sh.get("swing", 0)}</p></div>',
-                unsafe_allow_html=True,
-            )
-    st.markdown('<div class="hazard" style="height:6px; margin:10px 0;"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="cap">ADD NEW SAMPLE MUSIC SHEET (YAML) »</div>', unsafe_allow_html=True)
-    with st.form("new_sheet_form", clear_on_submit=False):
+
+    fc1, fc2, fc3 = st.columns([1.6, 1.0, 0.8])
+    with fc1:
+        q = st.text_input("SEARCH SHEETS", placeholder="Search title, mood, or subreddit...", label_visibility="collapsed", key="sheet_search").strip().lower()
+    with fc2:
+        moods = ["ALL MOODS"] + sorted({str(sh.get("mood", "custom")).lower() for sh in sheets})
+        mood_pick = st.selectbox("FILTER MOOD", moods, label_visibility="collapsed", key="sheet_mood_filter")
+    with fc3:
+        if st.button("↻ RELOAD", use_container_width=True):
+            st.rerun()
+
+    filtered = []
+    for idx_s, sh in enumerate(sheets):
+        m_low = str(sh.get("mood", "custom")).lower()
+        if mood_pick != "ALL MOODS" and m_low != mood_pick:
+            continue
+        hay = " ".join([
+            str(sh.get("title", "")),
+            str(sh.get("artist", "")),
+            m_low,
+            " ".join(str(x) for x in sh.get("subreddits", [])),
+        ]).lower()
+        if q and q not in hay:
+            continue
+        filtered.append((idx_s, sh))
+
+    if not filtered:
+        st.markdown('<div class="plain">NO SHEETS MATCH YOUR FILTER.</div>', unsafe_allow_html=True)
+    else:
+        with st.container(height=360, border=False):
+            for idx_s, sh in filtered:
+                title = sh.get("title", "Untitled")
+                artist = sh.get("artist", "")
+                bpm = sh.get("bpm", 90)
+                meter = sh.get("meter", "4/4")
+                mood = str(sh.get("mood", "custom")).upper()
+                chords = " → ".join(b.get("name", "?") for b in sh.get("bars", []))
+                subs = _format_sync_subs(sh.get("subreddits", []))
+                if st.button(f"{idx_s+1:02d}. {title} — {artist}  |  {bpm} BPM · {meter} · {mood}", key=f"open_sh_{idx_s}", use_container_width=True):
+                    open_sheet_window(sh, idx_s)
+                st.markdown(f'<div class="sheet-row-meta">CHORDS: {html.escape(chords)} · SYNC: {html.escape(subs)}</div>', unsafe_allow_html=True)
+
+    st.markdown('<div class="hazard" style="height:6px; margin:12px 0;"></div>', unsafe_allow_html=True)
+    st.markdown('<div class="cap">INTUITIVE SHEET MUSIC MAKER »</div>', unsafe_allow_html=True)
+
+    maker_mode = st.radio("MAKER MODE", ["VISUAL BUILDER", "RAW YAML"], horizontal=True, label_visibility="collapsed", key="maker_mode")
+
+    if maker_mode == "VISUAL BUILDER":
+        starter_opts = [-1] + list(range(len(sheets)))
+        def _fmt_starter(i):
+            if i == -1:
+                return "00. BLANK SHEET (Start from Scratch)"
+            return f"{i+1:02d}. {sheets[i].get('title', 'Sheet')}"
+        def _on_starter_change():
+            idx_pick = S.get("mk_starter_idx", -1)
+            if idx_pick == -1:
+                _load_blank_into_maker()
+            elif 0 <= idx_pick < len(sheets):
+                _load_sheet_into_maker(sheets[idx_pick], title_suffix=" (Remix)")
+        st.selectbox(
+            "START FROM EXISTING SHEET",
+            starter_opts,
+            format_func=_fmt_starter,
+            key="mk_starter_idx",
+            on_change=_on_starter_change,
+        )
+
         sc1, sc2, sc3 = st.columns([1.4, 1.0, 0.8])
         with sc1:
-            s_title = st.text_input("SHEET TITLE", value="Midnight Neon Drift")
+            s_title = st.text_input("SHEET TITLE", placeholder="My Custom Lofi Sheet", key="mk_title")
         with sc2:
-            s_artist = st.text_input("ARTIST / SOURCE", value="Custom Synth")
+            s_artist = st.text_input("ARTIST / SOURCE", placeholder="Custom Synth", key="mk_artist")
         with sc3:
-            s_mood = st.selectbox("MOOD", ["ambient", "cyber", "dreamy", "breakbeat", "lofi", "experimental"])
-        sc4, sc5, sc6, sc7 = st.columns(4)
+            s_mood = st.selectbox("MOOD", ["ambient", "lofi", "dreamy", "calm", "loading", "intermission", "cyber", "breakbeat", "experimental", "studio", "technical", "nostalgic", "uplifting"], key="mk_mood")
+
+        sc4, sc5, sc6, sc7, sc8 = st.columns(5)
         with sc4:
-            s_bpm = st.number_input("BPM", min_value=55, max_value=170, value=94)
+            s_bpm = st.number_input("BPM", min_value=55, max_value=170, key="mk_bpm")
         with sc5:
-            s_meter = st.selectbox("METER", ["4/4", "3/4", "6/8", "5/4", "7/8"])
+            s_meter = st.selectbox("METER", ["4/4", "3/4", "6/8", "5/4", "7/8"], key="mk_meter")
         with sc6:
-            s_arp = st.selectbox("ARP MODE", ["up", "down", "pingpong", "random"])
+            s_arp = st.selectbox("ARP MODE", ["up", "down", "pingpong", "random"], key="mk_arp")
         with sc7:
-            s_swing = st.slider("SWING", 0.0, 0.25, 0.06, 0.01)
-        sub_c1, sub_c2 = st.columns([0.9, 1.5])
+            s_swing = st.slider("SWING", 0.0, 0.25, step=0.01, key="mk_swing")
+        with sc8:
+            s_cutoff = st.number_input("LPF (Hz)", min_value=400, max_value=3000, step=50, key="mk_cutoff")
+
+        sub_c1, sub_c2, sub_c3 = st.columns([0.9, 1.4, 1.1])
         with sub_c1:
-            s_sub_mode = st.selectbox("SYNC SUBS", ["CUSTOM SUBS", "ALL SUBS (all)", "RANDOM SUBS (random)"])
+            s_sub_mode = st.selectbox("SYNC SUBS", ["CUSTOM SUBS", "ALL SUBS (all)", "RANDOM SUBS (random)"], key="mk_sub_mode")
         with sub_c2:
-            s_subs = st.text_input("CUSTOM SUBREDDITS (comma-separated)", value="VaporwaveAesthetics, CozyPlaces")
+            s_subs = st.text_input("CUSTOM SUBREDDITS", key="mk_subs_txt", disabled=(s_sub_mode != "CUSTOM SUBS"))
+        with sub_c3:
+            drum_pick = st.selectbox("DRUM GROOVE", list(DRUM_PRESETS.keys()), key="mk_drum_preset")
+
         ic1, ic2, ic3, ic4 = st.columns(4)
         with ic1:
-            s_pad = st.selectbox("PAD INSTRUMENT", ["warm_pad", "tape_strings", "organ_swell", "glass_choir", "dream_bell"])
+            s_pad = st.selectbox("PAD INSTRUMENT", ["warm_pad", "tape_strings", "organ_swell", "glass_choir", "dream_bell"], key="mk_pad_inst")
+            v_pad = st.slider("PAD VOL %", 0, 100, key="mk_pad_vol")
         with ic2:
-            s_bass = st.selectbox("BASS INSTRUMENT", ["sub_sine", "upright_warm", "fm_pluck", "tape_bass", "mellow_sub"])
+            s_bass = st.selectbox("BASS INSTRUMENT", ["sub_sine", "upright_warm", "fm_pluck", "tape_bass", "mellow_sub"], key="mk_bass_inst")
+            v_bass = st.slider("BASS VOL %", 0, 100, key="mk_bass_vol")
         with ic3:
-            s_keys = st.selectbox("KEYS INSTRUMENT", ["rhodes_ep", "felt_piano", "pluck_harp", "bell_fm", "kalimba_ep"])
+            s_keys = st.selectbox("KEYS INSTRUMENT", ["rhodes_ep", "felt_piano", "pluck_harp", "bell_fm", "kalimba_ep"], key="mk_keys_inst")
+            v_keys = st.slider("KEYS VOL %", 0, 100, key="mk_keys_vol")
         with ic4:
-            s_melody = st.selectbox("MELODY INSTRUMENT", ["soft_lead", "flute_air", "marimba_bell", "muted_horn", "music_box"])
-        s_bars_yaml = st.text_area("CHORDS & MELODY BARS (YAML)", value=_DEFAULT_BARS_YAML, height=150)
-        if st.form_submit_button("SAVE YAML SHEET TO LIBRARY ✦", use_container_width=True):
-            try:
-                parsed_bars = yaml.safe_load(s_bars_yaml)
-                if not isinstance(parsed_bars, list) or not parsed_bars:
-                    raise ValueError("Bars must be a non-empty YAML list.")
-                if s_sub_mode == "ALL SUBS (all)":
-                    parsed_subs = ["all"]
-                elif s_sub_mode == "RANDOM SUBS (random)":
-                    parsed_subs = ["random"]
-                else:
-                    parsed_subs = [x.strip() for x in s_subs.split(",") if x.strip()]
-                saved_path = save_sheet({
-                    "title": s_title.strip() or "Custom Sheet",
-                    "artist": s_artist.strip() or "Custom Synth",
-                    "mood": s_mood,
-                    "subreddits": parsed_subs,
-                    "instruments": {
-                        "pad": s_pad,
-                        "bass": s_bass,
-                        "keys": s_keys,
-                        "melody": s_melody,
-                    },
-                    "bpm": int(s_bpm),
-                    "meter": s_meter,
-                    "swing": float(s_swing),
-                    "cutoff": 1150,
-                    "arp_mode": s_arp,
-                    "drums": {"kicks": [0, 6, 10], "snares": [4, 12], "hats": [0, 2, 4, 6, 8, 10, 12, 14]},
-                    "bars": parsed_bars,
+            s_melody = st.selectbox("MELODY INSTRUMENT", ["soft_lead", "flute_air", "marimba_bell", "muted_horn", "music_box"], key="mk_mel_inst")
+            v_mel = st.slider("MELODY VOL %", 0, 100, key="mk_mel_vol")
+        v_beat = st.slider("BEAT / DRUMS VOL %", 0, 100, key="mk_beat_vol")
+
+        st.markdown('<div class="cap" style="margin-top:6px;">CHORD PROGRESSION &amp; MELODY BARS (USE "." FOR RESTS) »</div>', unsafe_allow_html=True)
+        num_bars = st.slider("NUMBER OF BARS", 1, 4, key="mk_num_bars")
+
+        chord_choices = list(CHORD_PRESETS.keys()) + ["Custom"]
+        built_bars = []
+        for bi in range(num_bars):
+            with st.container(border=True):
+                bc1, bc2, bc3 = st.columns([1.1, 1.3, 0.8])
+                with bc1:
+                    chosen_chord = st.selectbox(f"BAR {bi+1} CHORD", chord_choices, key=f"mk_bar_chord_{bi}")
+                with bc2:
+                    if st.button(f"AUTO-FILL {chosen_chord} NOTES", key=f"mk_fill_{bi}", use_container_width=True) and chosen_chord in CHORD_PRESETS:
+                        cp = CHORD_PRESETS[chosen_chord]
+                        S[f"mk_bar_bass_{bi}"] = cp["bass"]
+                        S[f"mk_bar_pad_{bi}"] = ", ".join(cp["pad"])
+                        S[f"mk_bar_keys_{bi}"] = ", ".join(cp["keys"])
+                        S[f"mk_bar_mel_{bi}"] = format_melody_line(generate_lofi_melody(chosen_chord))
+                        st.rerun()
+                with bc3:
+                    if st.button("🎲 MELODY", key=f"mk_rand_{bi}", use_container_width=True):
+                        S[f"mk_bar_mel_{bi}"] = format_melody_line(generate_lofi_melody(chosen_chord if chosen_chord in CHORD_PRESETS else "Am9"))
+                        st.rerun()
+
+                nc1, nc2, nc3 = st.columns([0.6, 1.2, 1.2])
+                with nc1:
+                    b_bass = st.text_input(f"BAR {bi+1} BASS", key=f"mk_bar_bass_{bi}")
+                with nc2:
+                    b_pad = st.text_input(f"BAR {bi+1} PAD NOTES", key=f"mk_bar_pad_{bi}")
+                with nc3:
+                    b_keys = st.text_input(f"BAR {bi+1} KEYS NOTES", key=f"mk_bar_keys_{bi}")
+                b_mel = st.text_input(f"BAR {bi+1} MELODY (16 STEPS)", key=f"mk_bar_mel_{bi}")
+
+                built_bars.append({
+                    "name": chosen_chord if chosen_chord != "Custom" else f"Bar{bi+1}",
+                    "bass": b_bass.strip() or "A1",
+                    "pad": [x.strip() for x in b_pad.split(",") if x.strip()] or ["A2", "C3", "E3", "G3"],
+                    "keys": [x.strip() for x in b_keys.split(",") if x.strip()] or ["E4", "G4", "A4", "C5"],
+                    "melody": parse_melody_line(b_mel),
                 })
+
+        if s_sub_mode == "ALL SUBS (all)":
+            parsed_subs = ["all"]
+        elif s_sub_mode == "RANDOM SUBS (random)":
+            parsed_subs = ["random"]
+        else:
+            parsed_subs = [x.strip() for x in s_subs.split(",") if x.strip()]
+
+        draft_sheet = {
+            "title": s_title.strip() or "Custom Sheet",
+            "artist": s_artist.strip() or "Custom Synth",
+            "mood": s_mood,
+            "subreddits": parsed_subs,
+            "instruments": {"pad": s_pad, "bass": s_bass, "keys": s_keys, "melody": s_melody},
+            "volumes": {"pad": int(v_pad), "bass": int(v_bass), "beat": int(v_beat), "keys": int(v_keys), "melody": int(v_mel)},
+            "bpm": int(s_bpm),
+            "meter": s_meter,
+            "swing": float(s_swing),
+            "cutoff": int(s_cutoff),
+            "arp_mode": s_arp,
+            "drums": DRUM_PRESETS[drum_pick],
+            "bars": built_bars,
+        }
+        if st.button("SAVE SHEET TO LIBRARY ✦", use_container_width=True, key="save_visual_sheet"):
+            saved_path = save_sheet(draft_sheet)
+            st.success(f"Saved sheet: {saved_path.name}")
+            time.sleep(0.3)
+            st.rerun()
+    else:
+        raw_default = sheet_to_yaml(sheets[0])
+        raw_text = st.text_area("FULL SHEET YAML", value=raw_default, height=280, key="mk_raw_yaml")
+        if st.button("SAVE RAW YAML SHEET ✦", use_container_width=True, key="save_raw_sheet"):
+            try:
+                parsed = yaml.safe_load(raw_text)
+                if not isinstance(parsed, dict) or not parsed.get("bars"):
+                    raise ValueError("Sheet YAML must be a mapping with a non-empty 'bars' list.")
+                saved_path = save_sheet(parsed)
                 st.success(f"Saved YAML sheet: {saved_path.name}")
-                time.sleep(0.4)
+                time.sleep(0.3)
                 st.rerun()
             except Exception as ex:
                 st.error(f"Invalid sheet YAML: {ex}")

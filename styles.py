@@ -212,6 +212,56 @@ textarea { background: var(--p2)!important; color: var(--ink)!important; font-fa
 .cmt-time { color: var(--dim); font-size: 9px; margin-left: 4px; }
 .cmt-msg { font-size: 11px; line-height: 1.5; color: #cbd2e1; margin: 0; white-space: pre-wrap; word-break: break-word; }
 
+/* Sheet Library Expanders & Maker Tabs */
+[data-testid="stExpander"] {
+    background: var(--p2);
+    border: 1px solid var(--ln);
+    border-left: 4px solid var(--yellow);
+    border-radius: 0 !important;
+    margin-bottom: 6px;
+}
+[data-testid="stExpander"] summary {
+    background: var(--p2);
+    color: var(--ink) !important;
+    font-family: 'Space Mono', monospace !important;
+    font-size: 11px !important;
+    padding: 8px 12px !important;
+}
+[data-testid="stExpander"] summary:hover {
+    color: var(--yellow) !important;
+    background: #22293e;
+}
+[data-testid="stExpander"][open] {
+    border-color: var(--cyan);
+    border-left-color: var(--cyan);
+}
+.sheet-bar-row {
+    background: var(--p1);
+    border: 1px solid #283046;
+    border-left: 3px solid var(--cyan);
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.65;
+}
+.sheet-step-grid {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--yellow);
+    background: #0b0e14;
+    padding: 6px 10px;
+    border: 1px solid #283046;
+    display: inline-block;
+    margin-top: 4px;
+    letter-spacing: .04em;
+}
+.sheet-row-meta {
+    font-size: 11px;
+    color: var(--dim);
+    margin: -2px 0 8px 4px;
+    letter-spacing: .04em;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card, .reel, .rc, .tape-line, .full-cassette, .stApp::after { animation: none !important; }
 }

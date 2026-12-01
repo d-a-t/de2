@@ -15,6 +15,12 @@ instruments:
   bass: fm_pluck
   keys: bell_fm
   melody: muted_horn
+volumes:
+  pad: 50
+  bass: 100
+  beat: 100
+  keys: 100
+  melody: 100
 drums:
   kicks:
   - 0

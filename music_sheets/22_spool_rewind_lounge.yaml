@@ -1,0 +1,162 @@
+id: spool_rewind_lounge
+title: Spool Rewind Lounge
+artist: Deck Buffer Unit
+mood: loading
+subreddits: []
+instruments:
+  pad: warm_pad
+  bass: fm_pluck
+  keys: felt_piano
+  melody: flute_air
+volumes:
+  pad: 50
+  bass: 100
+  beat: 100
+  keys: 100
+  melody: 100
+bpm: 86
+meter: 4/4
+swing: 0.07
+cutoff: 880
+arp_mode: up
+drums:
+  kicks:
+  - 0
+  - 10
+  snares:
+  - 4
+  - 12
+  hats:
+  - 0
+  - 2
+  - 4
+  - 6
+  - 8
+  - 10
+  - 12
+  - 14
+bars:
+- name: Bbmaj9
+  bass: Bb1
+  pad:
+  - Bb2
+  - D3
+  - F3
+  - A3
+  - C4
+  keys:
+  - F4
+  - A4
+  - Bb4
+  - C5
+  - D5
+  melody:
+  - D5
+  - null
+  - C5
+  - null
+  - A4
+  - null
+  - F4
+  - null
+  - G4
+  - null
+  - A4
+  - null
+  - C5
+  - null
+  - A4
+  - null
+- name: Gm9
+  bass: G1
+  pad:
+  - G2
+  - Bb2
+  - D3
+  - F3
+  - A3
+  keys:
+  - D4
+  - F4
+  - G4
+  - A4
+  - Bb4
+  melody:
+  - Bb4
+  - null
+  - A4
+  - null
+  - G4
+  - null
+  - D4
+  - null
+  - F4
+  - null
+  - G4
+  - null
+  - A4
+  - null
+  - F4
+  - null
+- name: Ebmaj7
+  bass: Eb2
+  pad:
+  - Eb3
+  - G3
+  - Bb3
+  - D4
+  - F4
+  keys:
+  - Bb4
+  - D5
+  - Eb5
+  - F5
+  - G5
+  melody:
+  - G4
+  - null
+  - Bb4
+  - null
+  - D5
+  - null
+  - C5
+  - null
+  - Bb4
+  - null
+  - G4
+  - null
+  - F4
+  - null
+  - D4
+  - null
+- name: F6
+  bass: F1
+  pad:
+  - F2
+  - A2
+  - C3
+  - D3
+  - G3
+  keys:
+  - C4
+  - D4
+  - F4
+  - G4
+  - A4
+  melody:
+  - A4
+  - null
+  - G4
+  - null
+  - F4
+  - null
+  - D4
+  - null
+  - C4
+  - null
+  - D4
+  - null
+  - F4
+  - null
+  - G4
+  - null
