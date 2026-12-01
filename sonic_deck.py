@@ -260,6 +260,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     background: #ff007f;
     color: #fff;
 }
+.sig-row button.auto-using {
+    border-color: #00f5ff;
+    background: #00f5ff;
+    color: #0b0e14;
+    box-shadow: 0 0 8px rgba(0, 245, 255, .45);
+}
 
 .layers {
     display: grid;
@@ -686,22 +692,23 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     function evaluateAdaptiveSheet(activeVelocity, threshold) {
         if (!$("auto-sample") || !$("auto-sample").checked) return;
         if (activeView !== "FEED" || lastDetectedAtm) return;
+        const scrollTempoOn = !$("scroll-link") ? false : $("scroll-link").checked;
         const now = performance.now();
         if (now < intermissionUntil) return;
         if (now - lastSheetSwitchAt < 500) return;
 
         let targetIdx = -1;
         let reason = "";
-        if (activeVelocity >= threshold) {
+        if (scrollTempoOn && activeVelocity >= threshold) {
             targetIdx = pickRandomSheetInRange(118, 200, ["CYBER", "BREAKBEAT"]);
             reason = "FAST SCROLL";
-        } else if ((now < readingFocusUntil || (now - lastScrollAt >= 320)) && activeVelocity < 25) {
+        } else if (now < readingFocusUntil || (scrollTempoOn && (now - lastScrollAt >= 320) && activeVelocity < 25)) {
             const cur = SHEETS[activeSheetIdx];
             if (now < readingFocusUntil || !cur || ["CYBER", "BREAKBEAT"].includes(cur.mood)) {
                 targetIdx = pickRandomSheetInRange(50, 96, ["AMBIENT", "CALM", "LOFI"]);
                 reason = now < readingFocusUntil ? "READING POST" : "SCROLL IDLE";
             }
-        } else if (activeVelocity >= 25 && activeVelocity < threshold * 0.55) {
+        } else if (scrollTempoOn && activeVelocity >= 25 && activeVelocity < threshold * 0.55) {
             targetIdx = pickRandomSheetInRange(77, 115, ["LOFI", "DREAMY", "EXPERIMENTAL", "NOSTALGIC"]);
             reason = "SLOW SCROLL";
         }
@@ -1192,6 +1199,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
     }
 
+    function recordPace(amount) {
+        if (!$("scroll-link") || !$("scroll-link").checked) return;
+        const now = performance.now();
+        const interval = Math.max(20, now - (lastInputAt || now - 80));
+        const instant = Math.min(2400, Math.abs(amount) * 1000 / interval);
+        scrollVelocity = scrollVelocity * 0.35 + instant * 0.65;
+        lastInputAt = now;
+        lastScrollAt = now;
+    }
+
     function connectFeedSensor() {
         detectActiveView();
         if (feedEl && feedEl.isConnected) return true;
@@ -1204,15 +1221,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             feedEl = feed;
             lastScrollTop = feed.scrollTop;
             lastScrollHeight = feed.scrollHeight;
-
-            const recordPace = amount => {
-                const now = performance.now();
-                const interval = Math.max(20, now - (lastInputAt || now - 80));
-                const instant = Math.min(2400, Math.abs(amount) * 1000 / interval);
-                scrollVelocity = scrollVelocity * 0.35 + instant * 0.65;
-                lastInputAt = now;
-                lastScrollAt = now;
-            };
 
             feed.addEventListener("scroll", () => {
                 const h = feed.scrollHeight;
@@ -1267,12 +1275,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             baseBpm = baseLerpTarget;
         }
 
+        const scrollTempoOn = $("scroll-link").checked;
         const timeSinceInput = now - lastScrollAt;
-        const activeVelocity = timeSinceInput < 1100
+        const rawVelocity = timeSinceInput < 1100
             ? scrollVelocity * Math.exp(-Math.max(0, timeSinceInput - 40) / 220)
             : 0;
-        if (timeSinceInput >= 1100) scrollVelocity = 0;
-        const linkedTempo = $("scroll-link").checked && sensorAttached
+        if (timeSinceInput >= 1100 || !scrollTempoOn) scrollVelocity = 0;
+        const activeVelocity = scrollTempoOn ? rawVelocity : 0;
+        const linkedTempo = scrollTempoOn && sensorAttached
             ? Math.min(lift, activeVelocity / threshold * lift)
             : 0;
         const target = baseBpm + linkedTempo;
@@ -1300,6 +1310,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         const spec = METERS[activeMeter] || METERS["4/4"];
         $("meter-lbl").textContent = activeMeter + " · " + ((stepInBar % spec.steps) + 1) + "/" + spec.steps;
         $("meter-mode-lbl").textContent = sigSetting === "AUTO" ? ("AUTO -> " + pendingMeter) : ("LOCKED " + sigSetting);
+        document.querySelectorAll("[data-sig]").forEach(btn => {
+            btn.classList.toggle("auto-using", sigSetting === "AUTO" && btn.dataset.sig === activeMeter);
+        });
 
         const normSmooth = Math.max(0, Math.min(100, (smoothBpm - 55) / (180 - 55) * 100));
         const normTarget = Math.max(0, Math.min(100, (target - 55) / (180 - 55) * 100));
@@ -1364,8 +1377,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     }
     syncReactivityUI();
     $("scroll-link").addEventListener("change", () => {
+        if (!$("scroll-link").checked) {
+            scrollVelocity = 0;
+            lastScrollAt = 0;
+            lastInputAt = 0;
+        }
         syncReactivityUI();
         if (!sensorAttached) $("sensor").textContent = "FEED SENSOR UNAVAILABLE // MANUAL TEMPO ACTIVE";
+        refreshControls();
     });
     $("interact-sfx").addEventListener("change", syncReactivityUI);
 
@@ -1498,7 +1517,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     document.querySelectorAll("[data-sig]").forEach(button => {
         button.addEventListener("click", () => {
             sigSetting = button.dataset.sig;
-            document.querySelectorAll("[data-sig]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+            document.querySelectorAll("[data-sig]").forEach(b => {
+                b.setAttribute("aria-pressed", String(b === button));
+                b.classList.toggle("auto-using", sigSetting === "AUTO" && b.dataset.sig === activeMeter);
+            });
             $("state").textContent = sigSetting === "AUTO" ? "METER: AUTO BY APP USAGE" : "METER LOCKED TO " + sigSetting + " (NEXT BAR)";
         });
     });
