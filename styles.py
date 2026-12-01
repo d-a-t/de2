@@ -48,7 +48,7 @@ APP_CSS = """<style>
 
 header[data-testid=stHeader] { background: transparent; }
 [data-testid=stSidebar], footer { display: none; }
-.block-container { max-width: 1520px; padding-top: 1.1rem; position: relative; z-index: 2; }
+.block-container { max-width: 1520px; padding: 1.1rem clamp(0.75rem, 2vw, 2rem) 1.5rem; position: relative; z-index: 2; }
 
 .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .badge { font: 400 15px Anton; letter-spacing: .1em; background: var(--yellow); color: var(--bg); padding: 6px 16px; transform: skewX(-10deg); }
@@ -101,7 +101,7 @@ header[data-testid=stHeader] { background: transparent; }
 .st-key-audiomode label { background: var(--p2); border: 2px solid var(--ln); padding: 8px 6px; cursor: pointer; transform: skewX(-4deg); transition: .15s; margin: 0 !important; justify-content: center; }
 .st-key-audiomode label > div:first-child,
 .st-key-audiomode [data-baseweb="radio"] > div:first-child { display: none !important; }
-.st-key-audiomode label p { font: 400 13px Anton !important; letter-spacing: .06em; color: var(--dim) !important; text-align: center; white-space: nowrap !important; }
+.st-key-audiomode label p { font: 400 clamp(10px, 0.95vw, 13px) Anton !important; letter-spacing: .06em; color: var(--dim) !important; text-align: center; white-space: nowrap !important; }
 .st-key-audiomode label:has(input:checked) { background: var(--yellow); border-color: var(--yellow); box-shadow: 3px 3px 0 var(--magenta); }
 .st-key-audiomode label:has(input:checked) p { color: var(--bg) !important; }
 .st-key-audiomode label:hover { border-color: var(--cyan); }
@@ -111,6 +111,7 @@ header[data-testid=stHeader] { background: transparent; }
 .tile b { display: block; font: 400 24px Anton; color: var(--yellow); letter-spacing: .04em; }
 
 .st-key-feedscroll { padding-right: 6px; }
+.st-key-feedscroll > div { max-height: clamp(360px, 66vh, 660px) !important; }
 .st-key-feedscroll *::-webkit-scrollbar { width: 8px; }
 .st-key-feedscroll *::-webkit-scrollbar-thumb { background: var(--yellow); }
 
@@ -169,7 +170,7 @@ header[data-testid=stHeader] { background: transparent; }
 .sleepy-cat-corner img { width: 100%; height: auto; display: block; border: 1px solid var(--ln); }
 .sleepy-cat-corner span { display: block; font: 700 9px 'Space Mono'; color: var(--yellow); letter-spacing: .1em; margin-top: 4px; }
 
-.status { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; background: var(--yellow); color: var(--bg); padding: 6px 16px; font: 700 10px 'Space Mono'; letter-spacing: .16em; }
+.status { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; background: var(--yellow); color: var(--bg); padding: 6px 16px; font: 700 10px 'Space Mono'; letter-spacing: .16em; }
 .plain { background: var(--p2); border: 2px solid var(--ln); padding: 14px; color: #b9b6d4; font-size: 12px; line-height: 1.7; }
 
 label, .stSelectSlider label p, [data-testid=stWidgetLabel] p { color: var(--ink)!important; font-family: 'Space Mono'!important; }
@@ -260,6 +261,44 @@ textarea { background: var(--p2)!important; color: var(--ink)!important; font-fa
     color: var(--dim);
     margin: -2px 0 8px 4px;
     letter-spacing: .04em;
+}
+
+@media (max-width: 1366px) {
+    .st-key-menu, .st-key-stage { padding: 12px; }
+    .st-key-menu label { padding: 10px 10px 10px 30px; }
+    .st-key-audiomode label { padding: 6px 4px; }
+}
+
+@media (max-width: 1050px) {
+    .block-container [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+    }
+    .block-container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1),
+    .block-container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {
+        flex: 1 1 260px !important;
+        min-width: 240px !important;
+        width: auto !important;
+    }
+    .block-container [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) {
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+        width: 100% !important;
+    }
+    .st-key-audiomode label p { font-size: 12px !important; }
+    .barcode { display: none; }
+    .sleepy-cat-corner { width: 96px; bottom: 12px; right: 12px; }
+}
+
+@media (max-width: 680px) {
+    .sleepy-cat-corner { display: none; }
+    .st-key-stage { clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+}
+
+@media (max-height: 760px) {
+    .title { font-size: clamp(32px, 5.5vw, 60px); }
+    .mini { margin: 2px 0 8px; }
+    .sleepy-cat-corner { width: 96px; bottom: 12px; right: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -20,9 +20,9 @@ body {
     overflow: hidden;
     border: 2px solid #00f5ff;
     background: linear-gradient(145deg, #171d2b, #10131d);
-    padding: 10px 12px;
+    padding: clamp(7px, 2.5vw, 10px) clamp(8px, 3vw, 12px);
     box-shadow: 4px 4px 0 #ff007f;
-    clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
     position: relative;
 }
 .deck::before {
@@ -56,13 +56,14 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
     padding: 6px 0 5px;
 }
 .display strong {
     display: block;
     color: #ffe600;
-    font: 400 32px/.95 Anton, 'Courier New', monospace;
+    font: 400 clamp(22px, 9vw, 32px)/.95 Anton, 'Courier New', monospace;
     text-shadow: 2px 0 #00f5ff, -2px 0 #ff007f;
     white-space: nowrap;
 }
@@ -116,7 +117,8 @@ body {
 }
 .transport button {
     padding: 7px 6px;
-    font-size: 13px;
+    font-size: clamp(11px, 3.6vw, 13px);
+    min-width: 0;
 }
 .vol-bar {
     background: rgba(11, 14, 20, .72);
@@ -165,7 +167,8 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
     margin-bottom: 2px;
     font-size: 10px;
 }
@@ -403,6 +406,22 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .status #state { color: #ffe600; }
 .status #hint { color: #00f5ff; }
+@media (max-width: 290px) {
+    .deck {
+        clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+    .sig-row { grid-template-columns: repeat(3, 1fr); }
+    .layers { grid-template-columns: repeat(2, 1fr); }
+    .layers button { grid-column: span 1; }
+    .layers button:nth-child(n+4) { grid-column: span 1; }
+    .layers button:nth-child(5) { grid-column: 1 / -1; }
+    #base-lerp-mode { max-width: 86px !important; font-size: 9px; }
+}
+@media (max-width: 250px) {
+    .transport { grid-template-columns: 1fr; }
+    .toggle-grid { grid-template-columns: 1fr; }
+    .readout { text-align: left; }
+}
 @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; }
 }
@@ -1517,6 +1536,31 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     }
 
     ensureLeftTipBar();
+    function syncDeckHeight() {
+        try {
+            const frame = window.frameElement;
+            if (!frame) return;
+            const deck = document.querySelector(".deck");
+            const h = deck ? Math.ceil(deck.getBoundingClientRect().height) + 8 : document.documentElement.scrollHeight;
+            if (h > 100) {
+                frame.style.height = h + "px";
+                frame.setAttribute("height", String(h));
+                let p = frame.parentElement;
+                for (let i = 0; i < 3 && p; i++) {
+                    if (p.style && p.style.height && p.style.height !== "auto") {
+                        p.style.height = h + "px";
+                    }
+                    p = p.parentElement;
+                }
+            }
+        } catch (e) {}
+    }
+    syncDeckHeight();
+    if (typeof ResizeObserver !== "undefined") {
+        const deckEl = document.querySelector(".deck");
+        if (deckEl) new ResizeObserver(syncDeckHeight).observe(deckEl);
+    }
+    window.addEventListener("resize", syncDeckHeight);
     document.querySelectorAll("[data-hint]").forEach(el => {
         el.addEventListener("mouseenter", () => showLeftTip(el));
         el.addEventListener("mouseleave", hideLeftTip);
@@ -1864,11 +1908,19 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             playTunedInteraction("key", "KEY " + e.key.toUpperCase());
         };
 
+        const onParentResize = () => {
+            const bar = pDoc.getElementById("formica-left-tip");
+            if (bar) positionLeftTipBar(bar, null, bar.classList.contains("open"));
+            syncDeckHeight();
+        };
+
         pDoc.addEventListener("pointerdown", onParentPointerDown, { capture: true, passive: true });
         pDoc.addEventListener("keydown", onParentKeyDown, { capture: true, passive: true });
+        window.parent.addEventListener("resize", onParentResize, { passive: true });
         window.addEventListener("pagehide", () => {
             pDoc.removeEventListener("pointerdown", onParentPointerDown, { capture: true });
             pDoc.removeEventListener("keydown", onParentKeyDown, { capture: true });
+            window.parent.removeEventListener("resize", onParentResize);
             const leftTip = pDoc.getElementById("formica-left-tip");
             if (leftTip) leftTip.remove();
             timerHost.clearInterval(sensorTimerId);
