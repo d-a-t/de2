@@ -519,7 +519,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   </div>
 
   <div class="status">
-    <div id="state">READY</div>
+    <div id="state">READY // BAR-SYNCED METER &amp; DAMPENED TEMPO</div>
+    <div id="sensor">FEED + SELECT* LINKED // SHIFT-GUARDED</div>
   </div>
 </div>
 <script>

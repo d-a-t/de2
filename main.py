@@ -813,7 +813,7 @@ def render_settings_view():
 offline_label = f"OFFLINE // CACHED REDDIT ({len(posts)} POSTS)" if (posts and posts[0].get("src") == "CACHE") else "OFFLINE // SAMPLE + SVG FALLBACK"
 st.markdown(
     f'<div class="top"><span class="badge">FORMICAPUNK®</span><span class="title">Feed <span class="os">✦ OS</span></span></div>'
-    f'<div class="mini"><span>[ SLOW MODE ]</span><span class="pill">2026</span><span class="hex">NOVEMBER</span>'
+    f'<div class="mini"><span>[ SLOW MODE ]</span><span class="pill">2026</span><span class="hex">DECEMBER</span>'
     f'<span>TAPE: LOCAL CACHE // {len(tracks):02d} TRK</span>'
     f'<span class="live">● {("LIVE // " + SRC) if live else offline_label}</span></div>',
     unsafe_allow_html=True,
