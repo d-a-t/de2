@@ -13,12 +13,12 @@ swing: 0.02
 cutoff: 1400
 arp_mode: up
 instruments:
-  pad: glass_choir
+  pad: velvet_cloud
   bass: fm_pluck
-  keys: bell_fm
-  melody: flute_air
+  keys: nylon_pluck
+  melody: silk_whistle
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -161,7 +161,7 @@ bars:
   - C4
   - A3
   melody:
-  - C6
+  - C5
   - null
   - A4
   - F4
@@ -169,7 +169,7 @@ bars:
   - E4
   - A4
   - null
-  - C6
+  - C5
   - E5
   - null
   - F5

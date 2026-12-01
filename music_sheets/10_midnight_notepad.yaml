@@ -11,12 +11,12 @@ swing: 0.07
 cutoff: 640
 arp_mode: random
 instruments:
-  pad: warm_pad
+  pad: velvet_cloud
   bass: upright_warm
   keys: felt_piano
-  melody: flute_air
+  melody: cello_hum
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -117,7 +117,7 @@ bars:
   - null
   - F4
   - null
-- name: F6
+- name: F5
   bass: F1
   pad:
   - F2
@@ -225,7 +225,7 @@ bars:
   - null
   - D5
   - null
-- name: F6 (Turnaround)
+- name: F5 (Turnaround)
   bass: F1
   pad:
   - F2

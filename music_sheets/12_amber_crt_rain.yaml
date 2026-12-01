@@ -14,12 +14,12 @@ swing: 0.06
 cutoff: 580
 arp_mode: up
 instruments:
-  pad: tape_strings
-  bass: sub_sine
+  pad: amber_drone
+  bass: warm_sub
   keys: felt_piano
-  melody: soft_lead
+  melody: cello_hum
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -99,7 +99,7 @@ bars:
   - null
   - E4
   - null
-- name: A6
+- name: A5
   bass: A1
   pad:
   - A2
@@ -161,7 +161,7 @@ bars:
   - null
   - B4
   - null
-- name: A6 (B1)
+- name: A5 (B1)
   bass: A1
   pad:
   - A3

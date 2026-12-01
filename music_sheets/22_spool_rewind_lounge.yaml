@@ -4,12 +4,12 @@ artist: Deck Buffer Unit
 mood: loading
 subreddits: []
 instruments:
-  pad: warm_pad
+  pad: amber_drone
   bass: fm_pluck
   keys: felt_piano
-  melody: flute_air
+  melody: lofi_sine
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -129,7 +129,7 @@ bars:
   - null
   - D4
   - null
-- name: F6
+- name: F5
   bass: F1
   pad:
   - F2

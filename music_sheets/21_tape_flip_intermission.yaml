@@ -6,10 +6,10 @@ subreddits: []
 instruments:
   pad: dream_bell
   bass: upright_warm
-  keys: bell_fm
-  melody: music_box
+  keys: nylon_pluck
+  melody: warm_ocarina
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100

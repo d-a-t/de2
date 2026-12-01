@@ -110,12 +110,12 @@ header[data-testid=stHeader] { background: transparent; }
 .tile { border: 2px solid var(--ln); background: var(--p2); padding: 4px 14px; text-align: center; font: 700 9px 'Space Mono'; color: var(--dim); letter-spacing: .14em; }
 .tile b { display: block; font: 400 24px Anton; color: var(--yellow); letter-spacing: .04em; }
 
-.st-key-feedscroll { padding-right: 6px; }
-.st-key-feedscroll > div { max-height: clamp(360px, 66vh, 660px) !important; }
+.st-key-feedscroll { padding-right: 6px; max-height: clamp(360px, 66vh, 660px) !important; }
+.st-key-feedscroll [data-testid="stHorizontalBlock"] { margin-top: 2px; margin-bottom: 10px; }
 .st-key-feedscroll *::-webkit-scrollbar { width: 8px; }
 .st-key-feedscroll *::-webkit-scrollbar-thumb { background: var(--yellow); }
 
-.card { background: var(--p2); border: 2px solid var(--ln); border-left: 6px solid var(--yellow); margin: 0 0 6px; position: relative; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
+.card { background: var(--p2); border: 2px solid var(--ln); border-left: 6px solid var(--yellow); margin: 0 0 10px; position: relative; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); }
 .pic { position: relative; aspect-ratio: 16/9; overflow: hidden; background: var(--bg); border-bottom: 3px solid var(--yellow); }
 .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
 .card:hover .pic img { transform: scale(1.05); }
@@ -131,8 +131,8 @@ header[data-testid=stHeader] { background: transparent; }
 .bd p { color: #b9b6d4; font-size: 12px; line-height: 1.6; max-width: 100%; margin: 0 0 8px; }
 .bd small { color: var(--dim); letter-spacing: .08em; }
 
-@keyframes rise { from { opacity: 0; transform: translateY(46px) skewY(2deg); } to { opacity: 1; transform: none; } }
-.card { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 120ms); }
+@keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+.card { animation: rise .35s ease-out both; animation-delay: calc(min(var(--i), 5) * 45ms); }
 
 .gap { height: 40px; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(255,230,0,.15) 10px 12px); margin: 6px 0; }
 

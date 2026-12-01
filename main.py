@@ -459,7 +459,7 @@ def _load_blank_into_maker():
 
 def _init_maker_defaults():
     if "mk_title" not in S:
-        _load_sheet_into_maker(sheets[0], title_suffix=" Remix")
+        _load_blank_into_maker()
 
 
 @st.dialog("SHEET MUSIC INSPECTOR", width="large")
@@ -629,16 +629,16 @@ def render_sheets_view():
 
         ic1, ic2, ic3, ic4 = st.columns(4)
         with ic1:
-            s_pad = st.selectbox("PAD INSTRUMENT", ["warm_pad", "tape_strings", "organ_swell", "glass_choir", "dream_bell"], key="mk_pad_inst")
+            s_pad = st.selectbox("PAD INSTRUMENT", ["warm_pad", "velvet_cloud", "amber_drone", "tape_strings", "organ_swell", "glass_choir", "dream_bell"], key="mk_pad_inst")
             v_pad = st.slider("PAD VOL %", 0, 100, key="mk_pad_vol")
         with ic2:
-            s_bass = st.selectbox("BASS INSTRUMENT", ["sub_sine", "upright_warm", "fm_pluck", "tape_bass", "mellow_sub"], key="mk_bass_inst")
+            s_bass = st.selectbox("BASS INSTRUMENT", ["sub_sine", "warm_sub", "upright_warm", "fm_pluck", "tape_bass", "mellow_sub"], key="mk_bass_inst")
             v_bass = st.slider("BASS VOL %", 0, 100, key="mk_bass_vol")
         with ic3:
-            s_keys = st.selectbox("KEYS INSTRUMENT", ["rhodes_ep", "felt_piano", "pluck_harp", "bell_fm", "kalimba_ep"], key="mk_keys_inst")
+            s_keys = st.selectbox("KEYS INSTRUMENT", ["rhodes_ep", "lofi_wurlitzer", "nylon_pluck", "felt_piano", "pluck_harp", "bell_fm", "kalimba_ep"], key="mk_keys_inst")
             v_keys = st.slider("KEYS VOL %", 0, 100, key="mk_keys_vol")
         with ic4:
-            s_melody = st.selectbox("MELODY INSTRUMENT", ["soft_lead", "flute_air", "marimba_bell", "muted_horn", "music_box"], key="mk_mel_inst")
+            s_melody = st.selectbox("MELODY INSTRUMENT", ["soft_lead", "warm_ocarina", "silk_whistle", "cello_hum", "lofi_sine", "flute_air", "marimba_bell", "muted_horn", "music_box"], key="mk_mel_inst")
             v_mel = st.slider("MELODY VOL %", 0, 100, key="mk_mel_vol")
         v_beat = st.slider("BEAT / DRUMS VOL %", 0, 100, key="mk_beat_vol")
 

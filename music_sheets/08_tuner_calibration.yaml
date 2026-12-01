@@ -11,12 +11,12 @@ swing: 0.01
 cutoff: 1200
 arp_mode: up
 instruments:
-  pad: glass_choir
+  pad: amber_drone
   bass: sub_sine
-  keys: bell_fm
-  melody: music_box
+  keys: lofi_wurlitzer
+  melody: warm_ocarina
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -173,9 +173,9 @@ bars:
   keys:
   - A5
   - C5
-  - D6
+  - D5
   - E5
-  - G6
+  - G5
   melody:
   - D5
   - null
@@ -225,7 +225,7 @@ bars:
   - B4
   - C5
   - D5
-  - E6
+  - E5
   melody:
   - C5
   - null

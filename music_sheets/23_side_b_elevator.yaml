@@ -6,10 +6,10 @@ subreddits: []
 instruments:
   pad: organ_swell
   bass: mellow_sub
-  keys: rhodes_ep
-  melody: marimba_bell
+  keys: lofi_wurlitzer
+  melody: cello_hum
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -127,7 +127,7 @@ bars:
   - null
   - C5
   - null
-- name: Eb6
+- name: Eb5
   bass: Eb2
   pad:
   - Eb3

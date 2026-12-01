@@ -15,10 +15,10 @@ arp_mode: random
 instruments:
   pad: organ_swell
   bass: upright_warm
-  keys: rhodes_ep
-  melody: marimba_bell
+  keys: nylon_pluck
+  melody: warm_ocarina
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -161,7 +161,7 @@ bars:
   - B4
   - G4
   melody:
-  - E6
+  - E5
   - null
   - D5
   - C5
@@ -169,7 +169,7 @@ bars:
   - G4
   - B4
   - null
-  - C6
+  - C5
   - D5
   - null
   - E5
@@ -240,7 +240,7 @@ bars:
   - C5
   - D5
   - G5
-  - A6
+  - A5
   melody:
   - D5
   - null

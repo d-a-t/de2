@@ -17,12 +17,12 @@ swing: 0.05
 cutoff: 680
 arp_mode: up
 instruments:
-  pad: warm_pad
+  pad: velvet_cloud
   bass: sub_sine
   keys: rhodes_ep
-  melody: flute_air
+  melody: warm_ocarina
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -209,7 +209,7 @@ bars:
   - E4
   - Ab5
   - A4
-  - C#6
+  - C#5
   melody:
   - C#5
   - null
@@ -271,7 +271,7 @@ bars:
   - D5
   - E5
   - A5
-  - B6
+  - B5
   melody:
   - E5
   - null

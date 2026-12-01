@@ -16,10 +16,10 @@ arp_mode: random
 instruments:
   pad: tape_strings
   bass: upright_warm
-  keys: felt_piano
-  melody: soft_lead
+  keys: lofi_wurlitzer
+  melody: lofi_sine
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -193,7 +193,7 @@ bars:
   - null
   - B4
   - null
-  - D6
+  - D5
   - F#5
   - null
   - G5
@@ -272,7 +272,7 @@ bars:
   - G4
   - B4
   - C#5
-  - F#6
+  - F#5
   melody:
   - F#5
   - null

@@ -14,11 +14,11 @@ cutoff: 890
 arp_mode: down
 instruments:
   pad: tape_strings
-  bass: upright_warm
-  keys: felt_piano
-  melody: muted_horn
+  bass: warm_sub
+  keys: lofi_wurlitzer
+  melody: lofi_sine
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -209,7 +209,7 @@ bars:
   - Ab4
   - Bb5
   - D5
-  - G6
+  - G5
   melody:
   - G5
   - null
@@ -271,7 +271,7 @@ bars:
   - Bb4
   - C5
   - D5
-  - Eb6
+  - Eb5
   melody:
   - Eb5
   - null

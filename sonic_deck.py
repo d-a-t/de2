@@ -812,7 +812,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         if (ctxState.context) {
             const nowT = ctxState.context.currentTime;
             if (ctxState.padFilter) {
-                ctxState.padFilter.frequency.setTargetAtTime(sh.cutoff || 950, nowT, 0.08);
+                ctxState.padFilter.frequency.setTargetAtTime(Math.min(820, sh.cutoff || 720), nowT, 0.08);
             }
             applyPadInstrument(inst.pad);
             const firstPad = PROGRESSION[barCount % PROGRESSION.length].pad;
@@ -827,7 +827,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
     function computeLayerGain(name) {
         if (!layerOn[name]) return 0;
-        const base = name === "melody" ? 0.36 : 0.45;
+        const base = name === "pad" ? 0.24 : (name === "melody" ? 0.36 : 0.45);
         const pct = Math.max(0, Math.min(100, layerVol[name] ?? 100));
         return base * (pct / 100);
     }
@@ -864,9 +864,15 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         }
         const context = new AudioContextClass();
         const master = context.createGain();
+        // gentle 4.2kHz low-pass warmth filter to round off harsh digital edges before compression
+        const warmthFilter = context.createBiquadFilter();
+        warmthFilter.type = "lowpass";
+        warmthFilter.frequency.value = 4200;
+        warmthFilter.Q.value = 0.5;
         const compressor = context.createDynamicsCompressor();
         master.gain.value = (Number($("vol").value) / 100) * 0.28;
-        master.connect(compressor);
+        master.connect(warmthFilter);
+        warmthFilter.connect(compressor);
         compressor.connect(context.destination);
         ctxState.context = context;
         ctxState.master = master;
@@ -881,8 +887,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
         const padFilter = context.createBiquadFilter();
         padFilter.type = "lowpass";
-        padFilter.frequency.value = SHEETS[activeSheetIdx].cutoff || 820;
-        padFilter.Q.value = 1.6;
+        padFilter.frequency.value = Math.min(820, SHEETS[activeSheetIdx].cutoff || 720);
+        padFilter.Q.value = 0.75;
         padFilter.connect(ctxState.layers.pad);
         ctxState.padFilter = padFilter;
 
@@ -890,7 +896,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         const lfo = context.createOscillator();
         const lfoGain = context.createGain();
         lfo.frequency.value = 0.14;
-        lfoGain.gain.value = 180;
+        lfoGain.gain.value = 90;
         lfo.connect(lfoGain);
         lfoGain.connect(padFilter.frequency);
         lfo.start();
@@ -901,9 +907,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             const freq = padNotes[index % padNotes.length];
             const oscillator = context.createOscillator();
             const gain = context.createGain();
-            oscillator.type = index % 2 ? "triangle" : "sine";
+            oscillator.type = "sine";
             oscillator.frequency.value = freq;
-            gain.gain.value = index === 0 ? 0.14 : 0.065;
+            gain.gain.value = index === 0 ? 0.075 : 0.035;
             oscillator.connect(gain);
             gain.connect(padFilter);
             oscillator.start();
@@ -923,11 +929,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         if (!ctxState.padOscs.length || !ctxState.context) return;
         const p = padType || "warm_pad";
         const profiles = {
-            warm_pad: { types: ["sine", "triangle", "sine", "triangle", "sine"], detunes: [0, -3, 3, -5, 5], q: 1.3 },
-            glass_choir: { types: ["sine", "sine", "triangle", "sine", "sine"], detunes: [0, 5, -5, 1200, -1200], q: 1.8 },
-            tape_strings: { types: ["triangle", "sine", "triangle", "sine", "triangle"], detunes: [0, -8, 8, -12, 12], q: 1.5 },
-            organ_swell: { types: ["sine", "triangle", "sine", "triangle", "sine"], detunes: [0, 1200, 0, 1902, -1200], q: 1.1 },
-            dream_bell: { types: ["sine", "triangle", "sine", "sine", "triangle"], detunes: [0, 6, -6, 702, 1204], q: 1.7 }
+            warm_pad: { types: ["sine", "sine", "sine", "sine", "sine"], detunes: [0, -2, 2, -4, 4], q: 0.75 },
+            glass_choir: { types: ["sine", "sine", "sine", "sine", "sine"], detunes: [0, 3, -3, -1200, 702], q: 0.85 },
+            tape_strings: { types: ["sine", "sine", "triangle", "sine", "sine"], detunes: [0, -5, 5, -8, 8], q: 0.80 },
+            organ_swell: { types: ["sine", "sine", "triangle", "sine", "sine"], detunes: [0, -1200, 0, 702, -5], q: 0.70 },
+            dream_bell: { types: ["sine", "sine", "sine", "sine", "triangle"], detunes: [0, 4, -4, 702, -1200], q: 0.90 },
+            velvet_cloud: { types: ["sine", "sine", "sine", "sine", "sine"], detunes: [0, -2, 2, -4, -1200], q: 0.65 },
+            amber_drone: { types: ["sine", "sine", "triangle", "sine", "sine"], detunes: [0, -1200, 3, -3, 702], q: 0.70 }
         };
         const prof = profiles[p] || profiles.warm_pad;
         const nowT = ctxState.context.currentTime;
@@ -969,24 +977,29 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             if (instr === "tape_bass" || instr === "acid_saw" || instr === "reese_bass") {
                 const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
                 osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
-                flt.type = "lowpass"; flt.Q.value = 1.6;
-                flt.frequency.setValueAtTime(480, at);
+                flt.type = "lowpass"; flt.Q.value = 1.1;
+                flt.frequency.setValueAtTime(420, at);
                 flt.frequency.exponentialRampToValueAtTime(140, at + dur);
-                g.gain.setValueAtTime(vol * 0.92, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.1);
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.88, at + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.15);
                 osc.connect(flt); flt.connect(g); g.connect(dest);
-                osc.start(at); osc.stop(at + dur * 1.12);
-                tone(freq * 0.5, at, dur, vol * 0.35, "sine", dest);
+                osc.start(at); osc.stop(at + dur * 1.18);
+                tone(freq * 0.5, at, dur, vol * 0.32, "sine", dest, null, 0.012);
             } else if (instr === "mellow_sub") {
-                tone(freq, at, dur * 1.15, vol * 0.95, "sine", dest);
-                tone(freq * 2, at, dur * 0.45, vol * 0.22, "triangle", dest);
+                tone(freq, at, dur * 1.15, vol * 0.92, "sine", dest, null, 0.014);
+                tone(freq * 2, at, dur * 0.45, vol * 0.14, "triangle", dest, null, 0.010);
             } else if (instr === "fm_pluck") {
-                tone(freq, at, dur * 0.85, vol * 0.9, "triangle", dest, freq * 0.99);
-                tone(freq * 2, at, 0.04, vol * 0.28, "sine", dest, freq);
+                tone(freq, at, dur * 0.85, vol * 0.86, "triangle", dest, freq * 0.99, 0.008);
+                tone(freq * 2, at, 0.045, vol * 0.16, "sine", dest, freq, 0.004);
             } else if (instr === "upright_warm") {
-                tone(freq, at, dur * 1.1, vol * 0.92, "triangle", dest);
-                tone(freq * 2, at, 0.05, vol * 0.20, "sine", dest);
+                tone(freq, at, dur * 1.1, vol * 0.88, "triangle", dest, null, 0.012);
+                tone(freq * 2, at, 0.055, vol * 0.12, "sine", dest, null, 0.006);
+            } else if (instr === "warm_sub") {
+                tone(freq, at, dur * 1.25, vol * 0.90, "sine", dest, null, 0.018);
+                tone(freq * 0.5, at, dur * 1.1, vol * 0.25, "sine", dest, null, 0.020);
             } else {
-                tone(freq, at, dur, vol, "sine", dest);
+                tone(freq, at, dur, vol, "sine", dest, null, 0.012);
             }
             return;
         }
@@ -994,65 +1007,124 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             if (instr === "felt_piano" || instr === "synth_clav") {
                 const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
                 osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
-                flt.type = "lowpass"; flt.frequency.value = Math.min(1350, freq * 2.4);
-                g.gain.setValueAtTime(vol * 0.95, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.2);
+                flt.type = "lowpass"; flt.frequency.value = Math.min(1150, freq * 2.1);
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.90, at + 0.014);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.25);
                 osc.connect(flt); flt.connect(g); g.connect(dest);
-                osc.start(at); osc.stop(at + dur * 1.22);
-                tone(freq * 0.5, at, 0.045, vol * 0.20, "sine", dest);
+                osc.start(at); osc.stop(at + dur * 1.28);
+                tone(freq * 0.5, at, 0.06, vol * 0.16, "sine", dest, null, 0.010);
             } else if (instr === "kalimba_ep" || instr === "chiptune_sq") {
-                tone(freq, at, dur * 0.78, vol * 0.90, "sine", dest);
-                tone(freq * 3, at, 0.035, vol * 0.16, "triangle", dest);
+                tone(freq, at, dur * 0.85, vol * 0.86, "sine", dest, null, 0.010);
+                tone(freq * 3, at, 0.04, vol * 0.09, "triangle", dest, null, 0.005);
             } else if (instr === "pluck_harp") {
-                tone(freq, at, dur * 0.95, vol * 0.88, "triangle", dest);
-                tone(freq * 2, at, 0.07, vol * 0.30, "sine", dest);
+                tone(freq, at, dur * 1.05, vol * 0.84, "triangle", dest, null, 0.012);
+                tone(freq * 2, at, 0.08, vol * 0.16, "sine", dest, null, 0.008);
             } else if (instr === "bell_fm") {
-                tone(freq, at, dur * 1.35, vol * 0.80, "sine", dest);
-                tone(freq * 2, at, dur * 0.65, vol * 0.22, "sine", dest);
+                tone(freq, at, dur * 1.4, vol * 0.78, "sine", dest, null, 0.014);
+                tone(freq * 2, at, dur * 0.7, vol * 0.14, "sine", dest, null, 0.012);
+            } else if (instr === "lofi_wurlitzer") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.value = Math.min(950, freq * 1.8);
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.85, at + 0.016);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.25);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.28);
+                tone(freq, at, dur * 1.1, vol * 0.35, "sine", dest, null, 0.016);
+            } else if (instr === "nylon_pluck") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.setValueAtTime(Math.min(1100, freq * 2.2), at);
+                flt.frequency.exponentialRampToValueAtTime(Math.max(220, freq * 1.1), at + dur);
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.82, at + 0.014);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.15);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.18);
             } else {
-                tone(freq, at, dur, vol, "triangle", dest);
-                tone(freq * 2, at, dur * 0.45, vol * 0.22, "sine", dest);
+                tone(freq, at, dur * 1.1, vol * 0.92, "triangle", dest, null, 0.012);
+                tone(freq * 2, at, dur * 0.5, vol * 0.13, "sine", dest, null, 0.010);
             }
             return;
         }
         if (role === "melody") {
             if (instr === "flute_air") {
-                tone(freq, at, dur * 1.15, vol * 0.85, "sine", dest);
-                noise(at, 0.055, vol * 0.10, dest, 3200);
+                tone(freq, at, dur * 1.2, vol * 0.82, "sine", dest, null, 0.018);
+                noise(at, 0.06, vol * 0.055, dest, 2600);
             } else if (instr === "muted_horn" || instr === "brass_saw") {
                 const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
                 osc.type = "triangle"; osc.frequency.setValueAtTime(freq, at);
-                flt.type = "lowpass"; flt.frequency.setValueAtTime(420, at);
-                flt.frequency.exponentialRampToValueAtTime(1150, at + dur * 0.45);
-                g.gain.setValueAtTime(vol * 0.88, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.15);
+                flt.type = "lowpass"; flt.frequency.setValueAtTime(380, at);
+                flt.frequency.exponentialRampToValueAtTime(980, at + dur * 0.45);
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.84, at + 0.018);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.2);
                 osc.connect(flt); flt.connect(g); g.connect(dest);
-                osc.start(at); osc.stop(at + dur * 1.18);
+                osc.start(at); osc.stop(at + dur * 1.24);
             } else if (instr === "music_box" || instr === "chip_lead") {
-                tone(freq, at, dur * 1.1, vol * 0.82, "sine", dest);
-                tone(freq * 2, at, dur * 0.35, vol * 0.18, "sine", dest);
+                tone(freq, at, dur * 1.15, vol * 0.80, "sine", dest, null, 0.012);
+                tone(freq * 2, at, dur * 0.38, vol * 0.11, "sine", dest, null, 0.010);
             } else if (instr === "marimba_bell") {
-                tone(freq, at, dur * 0.8, vol * 0.92, "sine", dest);
-                tone(freq * 4, at, 0.028, vol * 0.20, "sine", dest);
+                tone(freq, at, dur * 0.88, vol * 0.88, "sine", dest, null, 0.009);
+                tone(freq * 4, at, 0.03, vol * 0.09, "sine", dest, null, 0.004);
+            } else if (instr === "warm_ocarina") {
+                tone(freq, at, dur * 1.25, vol * 0.82, "sine", dest, null, 0.026);
+                tone(freq * 0.5, at, dur * 1.1, vol * 0.18, "sine", dest, null, 0.026);
+            } else if (instr === "silk_whistle") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "sine"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.value = 1100;
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.78, at + 0.024);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.25);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.28);
+                noise(at, 0.045, vol * 0.025, dest, 2000);
+            } else if (instr === "cello_hum") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "triangle"; osc.frequency.setValueAtTime(freq * 0.5, at);
+                flt.type = "lowpass"; flt.frequency.value = 750;
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.88, at + 0.028);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.3);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.32);
+                tone(freq, at, dur * 1.1, vol * 0.24, "sine", dest, null, 0.028);
+            } else if (instr === "lofi_sine") {
+                const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+                osc.type = "sine"; osc.frequency.setValueAtTime(freq, at);
+                flt.type = "lowpass"; flt.frequency.value = 900;
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(vol * 0.80, at + 0.024);
+                g.gain.exponentialRampToValueAtTime(0.001, at + dur * 1.2);
+                osc.connect(flt); flt.connect(g); g.connect(dest);
+                osc.start(at); osc.stop(at + dur * 1.24);
             } else {
-                tone(freq, at, dur, vol, "triangle", dest);
-                tone(freq * 1.003, at, dur * 0.9, vol * 0.4, "sine", dest);
+                tone(freq, at, dur * 1.08, vol * 0.90, "triangle", dest, null, 0.015);
+                tone(freq * 1.003, at, dur * 0.95, vol * 0.28, "sine", dest, null, 0.016);
             }
         }
     }
 
-    // bare-bones oscillator note helper: optional `endFrequency` lets kicks/bass plucks pitch-drop smoothly.
-    function tone(frequency, at, duration, volume, type, destination, endFrequency) {
+    // bare-bones oscillator note helper: includes a soft attack ramp (default ~12ms) so notes
+    // don't click on onset, plus optional `endFrequency` for pitch-dropping kicks/bass plucks.
+    function tone(frequency, at, duration, volume, type, destination, endFrequency, attackSec) {
         const context = ctxState.context;
         const oscillator = context.createOscillator();
         const gain = context.createGain();
+        const atk = attackSec !== undefined ? attackSec : Math.min(0.014, duration * 0.22);
         oscillator.type = type;
         oscillator.frequency.setValueAtTime(frequency, at);
         if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, at + duration);
-        gain.gain.setValueAtTime(volume, at);
-        gain.gain.exponentialRampToValueAtTime(0.001, at + duration);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0002, volume), at + Math.max(0.002, atk));
+        gain.gain.exponentialRampToValueAtTime(0.0008, at + duration + 0.02);
         oscillator.connect(gain);
         gain.connect(destination);
         oscillator.start(at);
-        oscillator.stop(at + duration + 0.01);
+        oscillator.stop(at + duration + 0.03);
     }
 
     // generates a short burst of high-passed white noise (used for snares, hi-hats, and flute breath).
@@ -1139,15 +1211,15 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
         if (layerOn.beat) {
             if (drums.kicks.includes(s)) {
-                tone(isDownbeat ? 112 : 95, at, 0.16, isDownbeat ? 0.36 : 0.24, "sine", ctxState.layers.beat, 46);
+                tone(isDownbeat ? 112 : 95, at, 0.16, isDownbeat ? 0.34 : 0.22, "sine", ctxState.layers.beat, 46, 0.003);
             }
             if (drums.snares.includes(s)) {
-                noise(at, 0.10, 0.08, ctxState.layers.beat, 2100);
-                tone(175, at, 0.05, 0.08, "triangle", ctxState.layers.beat, 110);
+                noise(at, 0.10, 0.065, ctxState.layers.beat, 1750);
+                tone(175, at, 0.05, 0.07, "triangle", ctxState.layers.beat, 110, 0.003);
             }
             if (drums.hats.includes(s)) {
-                const vel = isAccent ? 0.042 : (s % 2 === 0 ? 0.024 : 0.014);
-                noise(at, 0.03, vel, ctxState.layers.beat, 6500);
+                const vel = isAccent ? 0.032 : (s % 2 === 0 ? 0.018 : 0.010);
+                noise(at, 0.03, vel, ctxState.layers.beat, 5200);
             }
         }
 
@@ -1227,8 +1299,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
                     ctxState.padFilter.frequency.exponentialRampToValueAtTime(cur, t + 0.7);
                 }
             } else if (kind === "downvote") {
-                tone(chord.bass * 1.5, t, 0.20, 0.32, "sawtooth", out, chord.bass * 0.7);
-                noise(t, 0.08, 0.05, out, 850);
+                tone(chord.bass * 1.5, t, 0.20, 0.28, "triangle", out, chord.bass * 0.7);
+                noise(t, 0.08, 0.04, out, 850);
             } else if (kind === "transmit") {
                 for (let k = 0; k < 4; k++) {
                     const f = chord.keys[k % chord.keys.length] * 1.5;

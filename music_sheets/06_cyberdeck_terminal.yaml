@@ -19,7 +19,7 @@ instruments:
   keys: kalimba_ep
   melody: marimba_bell
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100

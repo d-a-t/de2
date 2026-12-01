@@ -13,12 +13,12 @@ swing: 0.03
 cutoff: 1480
 arp_mode: pingpong
 instruments:
-  pad: glass_choir
+  pad: velvet_cloud
   bass: mellow_sub
   keys: bell_fm
-  melody: music_box
+  melody: silk_whistle
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -119,7 +119,7 @@ bars:
   - Eb5
   - null
   - F5
-- name: Eb6
+- name: Eb5
   bass: Eb2
   pad:
   - Eb3
@@ -161,7 +161,7 @@ bars:
   - C5
   - Ab4
   melody:
-  - F6
+  - F5
   - null
   - Eb5
   - Db5
@@ -169,7 +169,7 @@ bars:
   - Ab4
   - C5
   - null
-  - C#6
+  - C#5
   - Eb5
   - null
   - F5
@@ -227,7 +227,7 @@ bars:
   - Bb4
   - null
   - D5
-- name: Eb6 (Turnaround)
+- name: Eb5 (Turnaround)
   bass: Eb2
   pad:
   - Eb3
@@ -240,7 +240,7 @@ bars:
   - C5
   - Eb5
   - F5
-  - G6
+  - G5
   melody:
   - G5
   - null

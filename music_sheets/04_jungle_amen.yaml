@@ -18,7 +18,7 @@ instruments:
   keys: rhodes_ep
   melody: soft_lead
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100

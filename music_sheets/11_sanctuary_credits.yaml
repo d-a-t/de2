@@ -16,7 +16,7 @@ instruments:
   keys: bell_fm
   melody: muted_horn
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100

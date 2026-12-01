@@ -14,9 +14,9 @@ instruments:
   pad: dream_bell
   bass: upright_warm
   keys: pluck_harp
-  melody: flute_air
+  melody: silk_whistle
 volumes:
-  pad: 50
+  pad: 25
   bass: 100
   beat: 100
   keys: 100
@@ -182,9 +182,9 @@ bars:
   keys:
   - G5
   - Bb4
-  - C6
+  - C5
   - D5
-  - Eb6
+  - Eb5
   melody:
   - Eb5
   - null
@@ -238,7 +238,7 @@ bars:
   - Ab4
   - Bb4
   - Eb5
-  - G6
+  - G5
   melody:
   - F5
   - null
