@@ -37,9 +37,10 @@ VIZ_BRIDGE_JS = r"""
                 vizState.data = new Uint8Array(analyser.frequencyBinCount);
             }
             if (!vizState.raf) {
+                const rafHost = (() => { try { return window.parent || window; } catch (e) { return window; } })();
                 const peaks = new Float32Array(64);
                 const draw = () => {
-                    vizState.raf = window.requestAnimationFrame(draw);
+                    vizState.raf = rafHost.requestAnimationFrame(draw);
                     const el = pDoc.getElementById("formica-bottom-viz");
                     const canvas = pDoc.getElementById("formica-viz-canvas");
                     if (!el || !canvas) return;
@@ -103,5 +104,16 @@ VIZ_BRIDGE_JS = r"""
             const cat = pDoc.querySelector(".sleepy-cat-corner");
             if (cat) cat.style.bottom = vizState.active ? "96px" : "24px";
         } catch (e) {}
+    }
+
+    function stopParentVisualizer() {
+        updateParentVisualizer(false);
+        try {
+            const rafHost = window.parent || window;
+            if (vizState.raf) rafHost.cancelAnimationFrame(vizState.raf);
+        } catch (e) {
+            if (vizState.raf) window.cancelAnimationFrame(vizState.raf);
+        }
+        vizState.raf = 0;
     }
 """

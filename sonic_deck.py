@@ -421,7 +421,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
   <div class="transport">
     <button id="power" type="button" data-label="SESSION POWER" data-hint="Start, pause, or resume the live synthesizer session.">&#9654; START SESSION</button>
-    <button id="reset" type="button" data-label="RESET DECK" data-hint="Stop audio, reset the session timer, and clear scroll velocity.">&#8634; RESET</button>
+    <button id="reset" type="button" data-label="RESET DECK" data-hint="Stop audio and reset all Sonic Deck settings, layers, sheet, and timer to defaults.">&#8634; RESET</button>
   </div>
   <div class="vol-bar" data-label="MASTER VOLUME" data-hint="Overall output volume of the synth and UI sounds.">
     <div class="control-head"><label for="vol">MASTER VOLUME</label><span><output id="vol-value">70</output>%</span></div>
@@ -1586,14 +1586,52 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         ctxState.running = false;
         scrollVelocity = 0;
         lastScrollAt = 0;
-        baseBpm = Number($("manual").value);
-        baseLerpStart = baseBpm;
-        baseLerpTarget = baseBpm;
-        smoothBpm = baseBpm;
+        intermissionUntil = 0;
+        intermissionPendingReturn = false;
+        lastSpoolActive = false;
+        readingFocusUntil = 0;
+        shiftsFiltered = 0;
+        interactCount = 0;
+        lastDetectedAtm = null;
         stepInBar = 0;
         barCount = 0;
+
+        // Reset Master Volume
+        $("vol").value = "70";
+        if (ctxState.master) ctxState.master.gain.value = 0.70 * 0.28;
+
+        // Reset Music & Meter
+        if ($("auto-sample")) $("auto-sample").checked = true;
+        sigSetting = "AUTO";
+        document.querySelectorAll("[data-sig]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sig === "AUTO")));
+
+        // Reset all 5 synth layers ON before loading default sheet volumes
+        ["pad", "bass", "beat", "keys", "melody"].forEach(name => {
+            layerOn[name] = true;
+        });
+
+        // Reset Tempo & Smoothing
+        if ($("base-lerp-dur")) $("base-lerp-dur").value = "1.8";
+        if ($("base-lerp-mode")) $("base-lerp-mode").value = "smoothstep";
+        $("smoothing").value = "0.6";
+
+        // Reset Feed Reactivity
+        $("scroll-link").checked = true;
+        $("interact-sfx").checked = true;
+        $("threshold").value = "380";
+        $("lift").value = "28";
+        syncReactivityUI();
+
+        // Reload initial sheet (also resets baseBpm, manual slider, pad: 50%, others: 100%)
+        selectSheet(0, null);
+        smoothBpm = baseBpm;
+        activeMeter = SHEETS[0].meter || "4/4";
+        pendingMeter = activeMeter;
+
+        $("shifts-ignored").textContent = "SHIFTS FILTERED: 0";
         $("power").innerHTML = "&#9654; START SESSION";
-        $("state").textContent = "SESSION ENDED // READY WHEN YOU ARE";
+        $("state").textContent = "DECK & SETTINGS RESET // READY";
+        refreshControls();
     });
 
     let lastDetectedAtm = null;
@@ -1713,7 +1751,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         } catch (e) {}
     }
 
-    setInterval(() => {
+    const timerHost = (() => { try { return window.parent || window; } catch (e) { return window; } })();
+    const sensorTimerId = timerHost.setInterval(() => {
         if (!connectFeedSensor() && !sensorAttached) {
             $("sensor").textContent = activeView + " VIEW // SELECT* & MANUAL TUNER ACTIVE";
         }
@@ -1721,7 +1760,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         checkSubredditAtmosphere();
         checkSpoolingIntermission();
     }, 150);
-    setInterval(refreshControls, 25);
+    const controlTimerId = timerHost.setInterval(refreshControls, 25);
 
     try {
         const pDoc = window.parent.document;
@@ -1800,8 +1839,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
             pDoc.removeEventListener("keydown", onParentKeyDown, { capture: true });
             const leftTip = pDoc.getElementById("formica-left-tip");
             if (leftTip) leftTip.remove();
-            updateParentVisualizer(false);
-            if (vizState.raf) window.cancelAnimationFrame(vizState.raf);
+            timerHost.clearInterval(sensorTimerId);
+            timerHost.clearInterval(controlTimerId);
+            stopParentVisualizer();
             if (ctxState.context && ctxState.context.state !== "closed") ctxState.context.close().catch(() => {});
         });
     } catch (e) {}

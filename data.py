@@ -1,8 +1,13 @@
-"""Shared data loader: live Reddit JSON when online, bundled sample posts otherwise.
+"""Shared data loader: live browser/RSS Reddit posts when online, persistent local cache when offline,
+and bundled sample posts if no cache exists.
 Each post may carry an 'image' URL (Reddit preview/thumbnail). art() builds a generated fallback image."""
-import html, hashlib, random, requests, streamlit as st
+import html, hashlib, json, random, re, time, requests, streamlit as st
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from urllib.parse import quote
+
+REDDIT_CACHE_FILE = Path(__file__).parent / "cache" / "reddit_posts.json"
+EXAMPLE_REDDIT_FILE = Path(__file__).parent / "sample_reddit_posts.json"
 
 def generate_default_comments(title, subreddit):
     """Generates thematic fallback comments with scores if a post has no comments."""
@@ -927,6 +932,180 @@ SAMPLE = [
                 "body": "Recapping a 2275 is a labor of love—that tone board is cramped. But hearing it power up cleanly without any DC offset click is the sweetest reward."
             }
         ]
+    },
+    {
+        "subreddit": "DeadlockTheGame",
+        "title": "[Hero Concept] Craig \"The Invader from Beyond the Stars\"",
+        "author": "Brookstopher3136",
+        "score": 4410,
+        "num_comments": 4,
+        "selftext": "Fan Art (OC) — Full ability kit breakdown in the comments: cosmic tether, zero-G slam, and starlight parry.",
+        "image": None,
+        "comments": [
+            {"author": "lane_pusher", "score": 612, "time": "4h ago", "body": "The silhouette reads so cleanly from across the lane. Give his ult a retro sci-fi theremin sting and I'm maining him day one."},
+            {"author": "parry_window", "score": 284, "time": "3h ago", "body": "Craig having a mid-air dash cancel would fit the movement tech in Deadlock so well."},
+            {"author": "Brookstopher3136", "score": 190, "time": "2h ago", "body": "OP: Appreciate it! Trying to balance his spirit scaling so he doesn't become an unkillable late-game raid boss."},
+            {"author": "patron_whisper", "score": 54, "time": "45m ago", "body": "Valve, hire this person for the next hero drop immediately."}
+        ]
+    },
+    {
+        "subreddit": "todayilearned",
+        "title": "TIL that in order to get into character as Tony Soprano, James Gandolfini would walk around with a rock in his shoe, drink several cups of coffee, hit himself on the head, and stay up all night to evoke desired emotions. He won three Primetime Emmys, a Golden Globe, and five SAG awards for the role.",
+        "author": "jersey_tape",
+        "score": 18500,
+        "num_comments": 4,
+        "selftext": "From cast interviews and behind-the-scenes accounts on how intensely Gandolfini carried the weight of every scene.",
+        "image": "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=800&q=80",
+        "comments": [
+            {"author": "bada_bing_archive", "score": 1420, "time": "6h ago", "body": "You can genuinely see the exhaustion and coiled tension in his eyes during the later seasons. Nobody else could have played Tony like that."},
+            {"author": "pine_barrens", "score": 710, "time": "5h ago", "body": "Every rewatch I notice micro-expressions in the quiet kitchen scenes that rival anything in cinema."},
+            {"author": "carmela_ziti", "score": 325, "time": "3h ago", "body": "He also used to buy gifts and dinners for the crew whenever shoots ran late at 3 AM."},
+            {"author": "gabagool_fm", "score": 140, "time": "1h ago", "body": "Gone way too soon. An all-time television performance."}
+        ]
+    },
+    {
+        "subreddit": "explainlikeimfive",
+        "title": "ELI5: The world record marathon pace is 13.16 mph. The world record 5k pace is 14.81 mph. How is the 5k pace only 13% faster despite the distance being less than 12% the distance?",
+        "author": "aerodynamic_pace",
+        "score": 1021,
+        "num_comments": 4,
+        "selftext": "Biology question: why doesn't human top-end endurance speed scale up more sharply when the race is 8 times shorter?",
+        "image": None,
+        "comments": [
+            {"author": "vo2_max_nerd", "score": 495, "time": "5h ago", "body": "Both distances are overwhelmingly aerobic! Above ~15 mph you burn through anaerobic glycogen and accumulate lactate exponentially faster, hitting a biological wall."},
+            {"author": "stride_cadence", "score": 210, "time": "4h ago", "body": "Air resistance also scales with the square of velocity, and running economy drops once your stride shifts toward pure sprinting mechanics."},
+            {"author": "split_timer", "score": 98, "time": "2h ago", "body": "Even holding 13.16 mph for two hours straight is mind-bending when you try it on a treadmill for just 60 seconds."},
+            {"author": "couch_to_5k", "score": 42, "time": "1h ago", "body": "Meanwhile my 5k pace is 100% slower than both."}
+        ]
+    },
+    {
+        "subreddit": "AskReddit",
+        "title": "What is a job that is 90% just pretending to look busy, but still pays a massive salary?",
+        "author": "SlowFoundation428",
+        "score": 3085,
+        "num_comments": 4,
+        "selftext": "Asking for a friend currently staring at a blank spreadsheet for the third hour today.",
+        "image": None,
+        "comments": [
+            {"author": "alignment_synergy", "score": 1563, "time": "2h ago", "body": "Enterprise 'transformation' consultant. Half the job is turning 3 bullet points into a 40-slide deck with arrows pointing in a circle."},
+            {"author": "standup_survivor", "score": 810, "time": "2h ago", "body": "On-call reliability engineer when nothing is broken: 90% calm waiting, 10% sheer adrenaline when prod catches fire at 2 AM."},
+            {"author": "calendar_tetris", "score": 420, "time": "1h ago", "body": "Scheduling meetings to align on the pre-meeting before the steering committee meeting."},
+            {"author": "quiet_desks", "score": 135, "time": "35m ago", "body": "If you look mildly annoyed while carrying a clipboard or holding a laptop slightly open, nobody questions where you're going."}
+        ]
+    },
+    {
+        "subreddit": "interestingasfuck",
+        "title": "A Massachusetts man spent four hours pulling 50 boxes of pre-Columbian Mesoamerican pottery, stone tools, and statue fragments from a dumpster during a house cleanout. Over two years, 40 Connecticut high schoolers cleaned and cataloged all 1,132 artifacts before returning them.",
+        "author": "Blue_sausages",
+        "score": 6197,
+        "num_comments": 4,
+        "selftext": "An extraordinary rescue from a residential cleanout that turned into a two-year museum conservation project.",
+        "image": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=800&q=80",
+        "comments": [
+            {"author": "museum_conservator", "score": 1180, "time": "2h ago", "body": "Having high schoolers carefully catalog and repatriate 1,132 artifacts instead of letting them vanish into a landfill is the best history lesson imaginable."},
+            {"author": "dumpster_archivist", "score": 540, "time": "2h ago", "body": "Makes you wonder how much priceless history quietly gets thrown out during estate cleanouts every single week."},
+            {"author": "connecticut_teacher", "score": 290, "time": "1h ago", "body": "Props to the teacher and students who stuck with the restoration for two whole years."},
+            {"author": "clay_shard", "score": 88, "time": "40m ago", "body": "Four hours in a dumpster saved centuries of cultural heritage."}
+        ]
+    },
+    {
+        "subreddit": "coaxedintoasnafu",
+        "title": "Coaxed into online slang that imo makes everything 1000x funnier",
+        "author": "MsgBackForCheese",
+        "score": 2973,
+        "num_comments": 3,
+        "selftext": "TREND: adding 'lowkey', 'bro thinks he's', and three skull emojis to completely mundane observations.",
+        "image": None,
+        "comments": [
+            {"author": "snafu_sketch", "score": 523, "time": "9h ago", "body": "Drawn in MS Paint with a 2px brush in 45 seconds, yet somehow captures modern internet linguistics with surgical precision."},
+            {"author": "irony_poisoned", "score": 214, "time": "6h ago", "body": "Me when the microwave finishes beeping at 11:59 PM (bro really thought he cooked)."},
+            {"author": "comic_sans_fan", "score": 92, "time": "3h ago", "body": "Every time a new slang wave hits I swear it's ironic until I catch myself saying it out loud."}
+        ]
+    },
+    {
+        "subreddit": "coaxedintoasnafu",
+        "title": "Coaxed into responsible pet ownership",
+        "author": "Anon21kanka",
+        "score": 992,
+        "num_comments": 3,
+        "selftext": "RELATABLE: 'He's friendly!' while a 95-pound dog sprints across the park at Mach 2.",
+        "image": None,
+        "comments": [
+            {"author": "leash_law", "score": 310, "time": "5h ago", "body": "My dog is friendly too until an unleashed golden retriever barrel-rolls into him like a furry bowling ball."},
+            {"author": "treat_pouch", "score": 140, "time": "3h ago", "body": "Recall training exists for a reason, people."},
+            {"author": "cat_observer", "score": 68, "time": "1h ago", "body": "Meanwhile cats just stay indoors judging everyone from the windowsill."}
+        ]
+    },
+    {
+        "subreddit": "PeterExplainsTheJoke",
+        "title": "Peter?!",
+        "author": "The_Ultimate_TieMan",
+        "score": 13800,
+        "num_comments": 4,
+        "selftext": "Meme needing explanation — I stared at this three-panel comic for five minutes and still missed the pun.",
+        "image": None,
+        "comments": [
+            {"author": "peters_glasses", "score": 3550, "time": "4h ago", "body": "Peter's left shoe here: the joke is a double pun on the band name and the 2008 hardware meme. Once you read the background sign backwards it clicks."},
+            {"author": "lois_sigh", "score": 1120, "time": "3h ago", "body": "Thank you Peter's left shoe, I genuinely thought it was a Loss edit at first."},
+            {"author": "quahog_radio", "score": 410, "time": "2h ago", "body": "Half the fun of this subreddit is the overly specific character intros before the explanation."},
+            {"author": "brain_fog", "score": 95, "time": "50m ago", "body": "Ohhh. Now I feel silly for missing that."}
+        ]
+    },
+    {
+        "subreddit": "marvelmemes",
+        "title": "Can the class war wait a few weeks, Avengers Doomsday is coming out soon",
+        "author": "KillianOnyx",
+        "score": 3200,
+        "num_comments": 3,
+        "selftext": "Please hold all major historical events until after opening weekend spoilers settle down.",
+        "image": None,
+        "comments": [
+            {"author": "imax_tickets", "score": 480, "time": "6h ago", "body": "Priority one: survive until Thursday night IMAX without seeing a leaked post-credits clip."},
+            {"author": "doom_bot_04", "score": 215, "time": "4h ago", "body": "Doctor Doom himself would endorse postponing chaos for good cinema."},
+            {"author": "popcorn_bucket", "score": 136, "time": "2h ago", "body": "Remember when everyone stayed healthy just to see Endgame? Same energy."}
+        ]
+    },
+    {
+        "subreddit": "PublicFreakout",
+        "title": "\"Don't do it baby\" oh.. too late 😳",
+        "author": "ReadMyPosts",
+        "score": 3455,
+        "num_comments": 3,
+        "selftext": "Chaos Moment — Grocery store shopping cart stunt goes sideways in under three seconds.",
+        "image": None,
+        "comments": [
+            {"author": "aisle_seven", "score": 854, "time": "7h ago", "body": "The exact split second the front caster wheel locked up, everyone watching knew physics was about to win."},
+            {"author": "clean_up_crew", "score": 390, "time": "5h ago", "body": "Whoever yelled 'don't do it baby' knew the entire trajectory before it even started."},
+            {"author": "cart_returner", "score": 145, "time": "2h ago", "body": "That poor display of sparkling water cans never stood a chance."}
+        ]
+    },
+    {
+        "subreddit": "196",
+        "title": "Rule.",
+        "author": "Misty-Box",
+        "score": 3914,
+        "num_comments": 3,
+        "selftext": "Visited the subreddit, remembered the one rule, posted the weirdest image in my downloads folder.",
+        "image": None,
+        "comments": [
+            {"author": "spronkus_enjoyer", "score": 612, "time": "8h ago", "body": "Unironically the funniest crop I've seen all week."},
+            {"author": "floppa_friday", "score": 280, "time": "5h ago", "body": "Thank you for honoring the ancient treaty of the Rule."},
+            {"author": "rule_follower", "score": 99, "time": "2h ago", "body": "Leaving without posting is illegal, good save."}
+        ]
+    },
+    {
+        "subreddit": "Losercity",
+        "title": "You can just keep him, you know",
+        "author": "Punkwulfen",
+        "score": 3821,
+        "num_comments": 3,
+        "selftext": "me when I do the when I um 🦉 — spotted this absolute unit sitting calmly on a park bench.",
+        "image": None,
+        "comments": [
+            {"author": "bench_watcher", "score": 388, "time": "5h ago", "body": "He looks remarkably polite, frankly I'd let him hold my coffee."},
+            {"author": "midnight_flock", "score": 175, "time": "3h ago", "body": "Zero thoughts behind those eyes, pure vibes."},
+            {"author": "city_roost", "score": 74, "time": "1h ago", "body": "Distinguished gentleman."}
+        ]
     }
 ]
 
@@ -1409,6 +1588,66 @@ _COMMON_SUB_BANK = {
             "Solitude by choice is deeply restorative.",
         ],
     },
+    "explainlikeimfive": {
+        "img": None,
+        "topics": [
+            ("ELI5: Why does 60 Hz fluorescent lighting hum while LEDs sometimes flicker on phone cameras?", "Alternating current reverses direction 120 times per second, flexing transformer laminations and modulating LED pulse-width dimming."),
+            ("ELI5: Why do vinyl records sound warm compared to uncompressed studio files?", "Mechanical groove limitations roll off harsh ultrasonic frequencies and introduce gentle second-order harmonic saturation."),
+            ("ELI5: How does noise cancellation erase airplane engine drone without muting voices?", "Microphones sample steady low-frequency waves and emit an inverted phase wave in real time."),
+            ("ELI5: Why does hot water sometimes freeze faster than cold water in a freezer?", "Convection currents, evaporation loss, and supercooling dynamics under the Mpemba effect."),
+        ],
+        "replies": [
+            "Best plain-English breakdown of phase cancellation I've read on this sub.",
+            "Also worth noting that camera rolling shutters turn PWM dimming into diagonal bands.",
+            "That makes total sense once you picture two opposite ripples canceling out on water.",
+            "Today I finally understood why my ceiling fan looks weird in slow-motion video.",
+        ],
+    },
+    "interestingasfuck": {
+        "img": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=800&q=80",
+        "topics": [
+            ("Sound engineers recovered a 1927 wax cylinder blues recording using optical laser scanning without touching the groove.", "Non-contact 3D microscopy mapped the microscopic valleys into pristine digital audio."),
+            ("An abandoned subway station under City Hall still has brass chandeliers and Guastavino tile skylights intact.", "Built in 1904 as the showpiece of the early New York transit network."),
+            ("Japanese carpenters build earthquake-resistant temples using interlocking wood joints with zero nails.", "Kanawa-tsugi joinery lets beams flex and absorb seismic waves for centuries."),
+            ("A single deep-sea fiber optic cable thinner than a garden hose carries terabits of traffic across entire oceans.", "Repeater amplifiers powered from shore boost light pulses every 50 miles."),
+        ],
+        "replies": [
+            "Optical scanning of fragile wax cylinders feels like literal time travel.",
+            "Traditional Japanese joinery looks like 3D wooden origami at architectural scale.",
+            "Crazy how much of the global internet depends on cables resting on the ocean floor.",
+            "Every detail in those early transit stations showed pride in public infrastructure.",
+        ],
+    },
+    "PeterExplainsTheJoke": {
+        "img": None,
+        "topics": [
+            ("Peter?! Why are everyone in the comments talking about copper ingots?", "Ea-nasir's 3,750-year-old clay complaint tablet from ancient Ur strikes again."),
+            ("Petah, why does this keyboard meme have an empty spacebar slot?", "It's referencing the classic 2 AM lube-mod obsession where people spend six hours tuning one stabilizer."),
+            ("Peter help, why is the astronaut holding a cassette tape in the second panel?", "Wait, it's all ambient loops? Always has been."),
+            ("Peter, what does 'the belt turned into black licorice' mean in this Walkman meme?", "Rubber drive belts from the 1980s decay into sticky tar over 35 years."),
+        ],
+        "replies": [
+            "Peter's rusty walkman capstan here: can confirm old cassette belts literally liquefy.",
+            "Ea-nasir catching strays nearly four millennia later is peak internet history.",
+            "Honestly this subreddit is an accidental encyclopedia of niche internet lore.",
+            "Once someone explains the reference it's 10x funnier.",
+        ],
+    },
+    "DeadlockTheGame": {
+        "img": None,
+        "topics": [
+            ("[Hero Concept] Analog Jack — uses magnetic tape loops to rewind enemy projectiles", "Spirit-scaling mid-laner whose ultimate creates a 4-second time-loop zone."),
+            ("Nothing beats landing a frame-perfect parry right as the music tempo ramps up in lane", "The audio cues in this game are half the skill ceiling."),
+            ("Map verticality tips: using zip-line momentum jumps to flank yellow walker", "Saves 6 seconds on every rotation if you time the crouch-slide."),
+            ("Who else loves the occult 1940s noir meets sci-fi aesthetic of the cursed apple?", "Every character portrait looks straight out of a pulp comic."),
+        ],
+        "replies": [
+            "A tape-rewind hero who freezes projectiles mid-air would fit the noir setting effortlessly.",
+            "The parry clang sound effect gives an instant hit of serotonin.",
+            "Still practicing that zip-line wall bounce without falling into the pit.",
+            "The art direction alone keeps bringing me back every night.",
+        ],
+    },
 }
 
 
@@ -1546,8 +1785,87 @@ def _image(d):
     t = d.get("thumbnail") or ""
     return t if t.startswith("http") else None
 
+def _dedup_posts(posts_list):
+    """Return a deduplicated list of post dicts keyed by normalized (subreddit, title)."""
+    out = []
+    seen = set()
+    for p in posts_list or []:
+        if not isinstance(p, dict) or not p.get("title"):
+            continue
+        sub = re.sub(r"^/?r/", "", str(p.get("subreddit") or "all").strip(), flags=re.IGNORECASE).lstrip("/").lower() or "all"
+        title = re.sub(r"\s+", " ", str(p.get("title") or "").strip()).lower()
+        key = (sub, title)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(p)
+    return out
+
+
+def save_reddit_cache(posts_list, source="CACHE", merge=True):
+    """Persist as many unique Reddit posts as possible into ./cache/reddit_posts.json."""
+    existing, _ = load_reddit_cache() if merge else ([], {})
+    merged = []
+    for p in _dedup_posts(list(posts_list or []) + list(existing or [])):
+        item = dict(p)
+        item.setdefault("comments", generate_default_comments(item["title"], item.get("subreddit", "all")))
+        merged.append(item)
+
+    payload = {
+        "updated_at": time.time(),
+        "source": source,
+        "count": len(merged),
+        "posts": merged,
+    }
+    REDDIT_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = REDDIT_CACHE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(REDDIT_CACHE_FILE)
+    return payload
+
+
+def load_reddit_cache():
+    """Load cached Reddit posts from ./cache/reddit_posts.json -> (posts_list, meta_dict)."""
+    if not REDDIT_CACHE_FILE.exists():
+        return [], {}
+    try:
+        data = json.loads(REDDIT_CACHE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return [], {}
+    posts = data.get("posts") if isinstance(data, dict) else None
+    if not isinstance(posts, list):
+        return [], {}
+    out = []
+    for p in posts:
+        if isinstance(p, dict) and p.get("title"):
+            item = dict(p)
+            item["src"] = "CACHE"
+            out.append(item)
+    meta = {
+        "updated_at": data.get("updated_at", 0),
+        "source": data.get("source", "CACHE"),
+        "count": len(out),
+    }
+    return out, meta
+
+
+def clear_reddit_cache():
+    """Delete ./cache/reddit_posts.json if it exists."""
+    try:
+        REDDIT_CACHE_FILE.unlink()
+    except OSError:
+        pass
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def get_posts():
+    from reddit_bridge import load_browser_posts
+    browser_posts, _ = load_browser_posts()
+    if browser_posts:
+        deduped_browser = _dedup_posts(browser_posts)
+        print(f"--- [LOG] Returning {len(deduped_browser)} CACHED BROWSER posts ---")
+        return deduped_browser, True
+
     # Using Reddit's public RSS feed which rarely triggers 403 bot blocks
     url = "https://www.reddit.com/r/all/.rss"
     headers = {
@@ -1560,11 +1878,11 @@ def get_posts():
         print(f"--- [LOG] Reddit RSS HTTP Status Code: {response.status_code} ---")
         
         if response.status_code == 200:
-            # Parse XML RSS feed
+            # Parse XML RSS feed (pull every entry available without cap)
             root = ET.fromstring(response.content)
             posts = []
             
-            for entry in root.findall('{http://www.w3.org/2005/Atom}entry')[:50]:
+            for entry in root.findall('{http://www.w3.org/2005/Atom}entry'):
                 title_elem = entry.find('{http://www.w3.org/2005/Atom}title')
                 author_elem = entry.find('{http://www.w3.org/2005/Atom}author/{http://www.w3.org/2005/Atom}name')
                 
@@ -1586,14 +1904,32 @@ def get_posts():
                     "comments": comments
                 })
             
+            posts = _dedup_posts(posts)
             if posts:
-                print("--- [LOG] Returning LIVE RSS posts successfully ---")
+                print("--- [LOG] Returning LIVE RSS posts successfully (and caching for offline) ---")
+                save_reddit_cache(posts, source="RSS", merge=True)
                 return posts, True
     except Exception as e:
         print(f"--- [LOG] Exception occurred during RSS fetch: {e} ---")
-        
+
+    cached_posts, _ = load_reddit_cache()
+    if cached_posts:
+        deduped_cache = _dedup_posts(cached_posts)
+        print(f"--- [LOG] Offline: returning {len(deduped_cache)} cached Reddit posts ---")
+        return deduped_cache, False
+
+    if EXAMPLE_REDDIT_FILE.exists():
+        try:
+            ex = json.loads(EXAMPLE_REDDIT_FILE.read_text(encoding="utf-8"))
+            if isinstance(ex, list) and ex:
+                deduped_ex = _dedup_posts(ex)
+                print(f"--- [LOG] Returning {len(deduped_ex)} exported example posts ---")
+                return deduped_ex, False
+        except Exception:
+            pass
+
     print("--- [LOG] Falling back to offline sample posts ---")
-    return SAMPLE, False
+    return _dedup_posts(SAMPLE), False
 
 def art(seed, label):
     """Procedural 16:9 'tape frame' image, unique per post. Used when a post has no image."""

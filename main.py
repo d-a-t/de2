@@ -1,14 +1,33 @@
 """Formicapunk OS — main Streamlit application."""
 import copy
 import html
+import os
 import time
 import yaml
 import streamlit as st
 import streamlit.components.v1 as components
 
-from data import SAMPLE, art, generate_lorem_posts, get_posts
+from data import (
+    REDDIT_CACHE_FILE,
+    SAMPLE,
+    art,
+    clear_reddit_cache,
+    generate_lorem_posts,
+    get_posts,
+    load_reddit_cache,
+    save_reddit_cache,
+)
 from local_player import player_html
 from music import MUSIC_DIR, clear_cover_cache, load_library
+from reddit_bridge import (
+    build_console_snippet,
+    build_userscript,
+    clear_browser_posts,
+    export_example_posts,
+    load_browser_posts,
+    save_browser_posts,
+    start_reddit_bridge,
+)
 from scroll_proto_player import scroll_proto_html
 from sheets import (
     CHORD_PRESETS,
@@ -30,6 +49,12 @@ st.set_page_config(page_title="Formicapunk OS", page_icon="✦", layout="wide")
 tracks = load_library()
 sheets = load_sheets()
 S = st.session_state
+_env_dev = os.environ.get("FORMICAPUNK_DEV", "").lower() in ("1", "true", "yes") or st.query_params.get("dev") == "1"
+S.setdefault("_dev_mode", _env_dev)
+if "dev_mode" in S:
+    S["_dev_mode"] = bool(S["dev_mode"])
+DEV_MODE = bool(S["_dev_mode"])
+bridge_port = start_reddit_bridge() if DEV_MODE else 8766
 S.setdefault("block", 1)
 S.setdefault("saved", [])
 S.setdefault("per", 30)
@@ -41,7 +66,7 @@ if "posts" not in S:
     S.posts, S.live = get_posts()
 
 posts, live = S.posts, S.live
-SRC = {"API": "REDDIT API", "RSS": "REDDIT RSS", "JSON": "REDDIT JSON"}.get(posts[0].get("src", ""), "REDDIT") if live else ""
+SRC = {"API": "REDDIT API", "RSS": "REDDIT RSS", "JSON": "REDDIT JSON", "BROWSER": "LIVE BROWSER"}.get(posts[0].get("src", ""), "REDDIT") if live else ""
 svg_count = sum(1 for p in posts if S.force_svg_fallback or not p.get("image"))
 
 st.markdown(APP_CSS, unsafe_allow_html=True)
@@ -109,7 +134,7 @@ def card(p, i, n):
     e = html.escape
     use_img = bool(p.get("image")) and not S.force_svg_fallback
     tag = "REDDIT IMG" if use_img else "GENERATED ART"
-    img = f'<img alt="" referrerpolicy="no-referrer" loading="lazy" src="{e(p["image"])}">' if use_img else ""
+    img = f'<img alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display=\'none\'" src="{e(p["image"])}">' if use_img else ""
     sc = "—" if p.get("score") is None else p["score"]
     comments = p.get("comments", [])
     cm = len(comments) if comments else (p.get("num_comments") or 0)
@@ -218,27 +243,94 @@ def render_spotify_deck():
 
 
 def render_feed_view(per):
-    with st.container(height=700, key="feedscroll", border=False):
+    fc1, fc2, fc3, fc4 = st.columns([1.4, 1.1, 1.1, 1.0], gap="small")
+    with fc1:
+        feed_q = st.text_input(
+            "FILTER POSTS",
+            placeholder="Search title, text, author...",
+            label_visibility="collapsed",
+            key="feed_filter_q",
+        ).strip().lower()
+    with fc2:
+        sub_opts = ["ALL SUBS"] + sorted({str(p.get("subreddit", "all")) for p in posts}, key=str.lower)
+        sub_pick = st.selectbox("SUBREDDIT", sub_opts, label_visibility="collapsed", key="feed_filter_sub")
+    with fc3:
+        sort_pick = st.selectbox(
+            "SORT POSTS",
+            ["HOT (DEFAULT)", "TOP (SCORE)", "MOST DISCUSSED", "LOWEST SCORE", "SUBREDDIT (A-Z)"],
+            label_visibility="collapsed",
+            key="feed_sort_mode",
+        )
+    with fc4:
+        type_pick = st.selectbox(
+            "POST TYPE",
+            ["ALL POSTS", "HAS IMAGE", "SVG / TEXT ONLY", "SAVED ONLY"],
+            label_visibility="collapsed",
+            key="feed_filter_type",
+        )
+
+    is_filtered = bool(feed_q or sub_pick != "ALL SUBS" or type_pick != "ALL POSTS")
+    indexed = list(enumerate(posts))
+
+    if is_filtered:
+        filtered = []
+        for orig_i, p in indexed:
+            if sub_pick != "ALL SUBS" and str(p.get("subreddit", "")) != sub_pick:
+                continue
+            has_img = bool(p.get("image")) and not S.force_svg_fallback
+            if type_pick == "HAS IMAGE" and not has_img:
+                continue
+            if type_pick == "SVG / TEXT ONLY" and has_img:
+                continue
+            if type_pick == "SAVED ONLY" and p.get("title") not in S.saved:
+                continue
+            if feed_q:
+                hay = " ".join([
+                    str(p.get("title", "")),
+                    str(p.get("selftext", "")),
+                    str(p.get("author", "")),
+                    str(p.get("subreddit", "")),
+                ]).lower()
+                if feed_q not in hay:
+                    continue
+            filtered.append((orig_i, p))
+    else:
+        filtered = indexed
+
+    if sort_pick == "TOP (SCORE)":
+        filtered.sort(key=lambda pair: pair[1].get("score") or 0, reverse=True)
+    elif sort_pick == "MOST DISCUSSED":
+        filtered.sort(key=lambda pair: len(pair[1].get("comments", [])) or (pair[1].get("num_comments") or 0), reverse=True)
+    elif sort_pick == "LOWEST SCORE":
+        filtered.sort(key=lambda pair: pair[1].get("score") or 0)
+    elif sort_pick == "SUBREDDIT (A-Z)":
+        filtered.sort(key=lambda pair: str(pair[1].get("subreddit", "")).lower())
+
+    with st.container(height=660, key="feedscroll", border=False):
         needed = S.block * per
-        if needed > len(posts):
+        if not is_filtered and sort_pick == "HOT (DEFAULT)" and needed > len(posts):
             posts.extend(generate_lorem_posts(needed - len(posts), start_idx=len(posts)))
-        shown = posts[:needed]
-        for i, p in enumerate(shown):
-            st.markdown(card(p, i, i % per), unsafe_allow_html=True)
+            filtered = list(enumerate(posts))
+
+        shown = filtered[:needed]
+        if not shown:
+            st.markdown('<div class="plain" style="text-align:center;">NO POSTS MATCH YOUR CURRENT FILTER.</div>', unsafe_allow_html=True)
+        for vis_i, (orig_i, p) in enumerate(shown):
+            st.markdown(card(p, orig_i, vis_i % per), unsafe_allow_html=True)
             done = p["title"] in S.saved
             c_save, c_win = st.columns(2, gap="small")
             with c_save:
-                if st.button("SAVED ✦" if done else "SAVE TO MEM.", key=f"s{i}"):
+                if st.button("SAVED ✦" if done else "SAVE TO MEM.", key=f"s_{orig_i}"):
                     S.saved.remove(p["title"]) if done else S.saved.append(p["title"])
                     st.rerun()
             with c_win:
                 cm_cnt = len(p.get("comments", []))
-                if st.button(f"COMMENTS WINDOW 💬 ({cm_cnt})", key=f"w{i}"):
-                    open_comments_window(p, i)
-            if (i + 1) % per == 0:
+                if st.button(f"COMMENTS WINDOW 💬 ({cm_cnt})", key=f"w_{orig_i}"):
+                    open_comments_window(p, orig_i)
+            if (vis_i + 1) % per == 0:
                 st.markdown('<div class="gap"></div>', unsafe_allow_html=True)
 
-        beyond_base = len(shown) >= len(SAMPLE)
+        beyond_base = len(shown) >= len(SAMPLE) and not is_filtered
         if beyond_base:
             st.markdown(
                 '<div class="plain" style="text-align:center; margin-bottom:8px;">'
@@ -246,21 +338,22 @@ def render_feed_view(per):
                 '</div>',
                 unsafe_allow_html=True,
             )
-        st.markdown(loading_spool_animation(active=S.spooling), unsafe_allow_html=True)
-        msg = st.empty()
-        btn_label = "▶ GENERATE MORE (LOREM TAPE)" if beyond_base else "▶ LOAD NEXT SIDE"
-        if st.button(btn_label, use_container_width=True, disabled=S.spooling):
-            S.spooling = True
-            st.rerun()
-        if S.spooling:
-            for sec in range(3, 0, -1):
-                msg.markdown(f"<p class='cap' style='text-align:center'>ROLLING UP TAPE ... {sec}</p>", unsafe_allow_html=True)
-                time.sleep(1)
-            S.spooling = False
-            S.block += 1
-            if S.block * per > len(posts):
-                posts.extend(generate_lorem_posts(S.block * per - len(posts), start_idx=len(posts)))
-            st.rerun()
+        if not is_filtered or len(shown) < len(filtered):
+            st.markdown(loading_spool_animation(active=S.spooling), unsafe_allow_html=True)
+            msg = st.empty()
+            btn_label = "▶ GENERATE MORE (LOREM TAPE)" if beyond_base else "▶ LOAD NEXT SIDE"
+            if st.button(btn_label, use_container_width=True, disabled=S.spooling):
+                S.spooling = True
+                st.rerun()
+            if S.spooling:
+                for sec in range(3, 0, -1):
+                    msg.markdown(f"<p class='cap' style='text-align:center'>ROLLING UP TAPE ... {sec}</p>", unsafe_allow_html=True)
+                    time.sleep(1)
+                S.spooling = False
+                S.block += 1
+                if not is_filtered and S.block * per > len(posts):
+                    posts.extend(generate_lorem_posts(S.block * per - len(posts), start_idx=len(posts)))
+                st.rerun()
 
 
 def _format_sync_subs(raw_subs):
@@ -634,7 +727,11 @@ def render_sheets_view():
 
 def render_settings_view():
     S.per = st.select_slider("POSTS PER SIDE", list(range(2, 61)), value=S.per)
-    st.toggle("PREVIEW SVG FALLBACK ART (OFFLINE)", key="force_svg_fallback")
+
+    def _sync_dev_mode():
+        S["_dev_mode"] = bool(S.get("dev_mode", False))
+
+    st.toggle("DEV MODE", value=bool(S.get("_dev_mode", False)), key="dev_mode", on_change=_sync_dev_mode)
     st.markdown(
         f'<div class="plain" style="margin-bottom:10px;">'
         f'MUSIC FOLDER: <b style="color:var(--yellow)">{html.escape(str(MUSIC_DIR))}</b> ({len(tracks)} TRACKS)<br>'
@@ -652,13 +749,73 @@ def render_settings_view():
         S.live = False
         st.rerun()
 
+    if DEV_MODE:
+        st.markdown('<div class="hazard" style="height:6px; margin:12px 0;"></div>', unsafe_allow_html=True)
+        st.markdown('<div class="cap">DEV ONLY // LIVE BROWSER EXAMPLE PULLER »</div>', unsafe_allow_html=True)
+        b_posts, b_meta = load_browser_posts()
+        c_posts, c_meta = load_reddit_cache()
+        b_src = b_meta.get("source_url") or "None yet"
+        st.markdown(
+            f'<div class="plain" style="margin-bottom:8px;">'
+            f'DEV BRIDGE: <b style="color:var(--cyan)">http://127.0.0.1:{bridge_port}/reddit</b><br>'
+            f'PULLED BROWSER POSTS: <b style="color:var(--yellow)">{len(b_posts)}</b> · OFFLINE CACHE: <b style="color:var(--yellow)">{len(c_posts)}</b> · SOURCE: <code>{html.escape(b_src)}</code><br>'
+            f'1. Paste the Tampermonkey script below and open <code>old.reddit.com</code> or <code>www.reddit.com</code>.<br>'
+            f'2. Click <b>✦ DEV: PULL ALL POSTS</b> (paginates up to ~1,000 unique posts).<br>'
+            f'3. Click <b>PULL INTO FEED</b> or <b>EXPORT AS EXAMPLE JSON</b> (<code>sample_reddit_posts.json</code>).'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        
+        st.toggle("PREVIEW SVG FALLBACK ART", key="force_svg_fallback")
+        
+        bc1, bc2, bc3 = st.columns(3)
+        with bc1:
+            if st.button("🔄 PULL INTO FEED", use_container_width=True, key="settings_pull_browser"):
+                if b_posts:
+                    S.posts = b_posts
+                    S.live = True
+                    S.block = 1
+                    get_posts.clear()
+                    S["dev_pull_feedback"] = ("success", f"Pulled {len(b_posts)} unique posts from dev bridge into the feed!")
+                    st.rerun()
+                else:
+                    msg_err = f"Pull failed: no posts received yet on the dev bridge (http://127.0.0.1:{bridge_port}/reddit)."
+                    S["dev_pull_feedback"] = ("error", msg_err)
+                    st.toast(msg_err, icon="⚠️")
+        with bc2:
+            if st.button("📦 EXPORT EXAMPLE JSON", use_container_width=True, key="settings_export_example"):
+                pool = b_posts or c_posts or posts
+                n_exp = export_example_posts(pool)
+                S["dev_pull_feedback"] = ("success", f"Exported {n_exp} unique posts to sample_reddit_posts.json!")
+        with bc3:
+            if st.button("CLEAR DEV CACHES", use_container_width=True, key="settings_clear_browser"):
+                clear_browser_posts()
+                clear_reddit_cache()
+                get_posts.clear()
+                S.posts = copy.deepcopy(SAMPLE)
+                S.live = False
+                S["dev_pull_feedback"] = ("info", "Cleared dev caches and restored default sample posts.")
+                st.rerun()
+
+        fb = S.pop("dev_pull_feedback", None)
+        if fb:
+            kind, msg_txt = fb
+            if kind == "success":
+                st.success(msg_txt)
+            elif kind == "error":
+                st.error(msg_txt)
+            else:
+                st.info(msg_txt)
+
+        st.code(build_userscript(bridge_port), language="javascript")
 
 # --- Main Header & Layout ---
+offline_label = f"OFFLINE // CACHED REDDIT ({len(posts)} POSTS)" if (posts and posts[0].get("src") == "CACHE") else "OFFLINE // SAMPLE + SVG FALLBACK"
 st.markdown(
     f'<div class="top"><span class="badge">FORMICAPUNK®</span><span class="title">Feed <span class="os">✦ OS</span></span></div>'
     f'<div class="mini"><span>[ SLOW MODE ]</span><span class="pill">2026</span><span class="hex">NOVEMBER</span>'
     f'<span>TAPE: LOCAL CACHE // {len(tracks):02d} TRK</span>'
-    f'<span class="live">● {("LIVE // " + SRC) if live else "OFFLINE // SAMPLE + SVG FALLBACK"}</span></div>',
+    f'<span class="live">● {("LIVE // " + SRC) if live else offline_label}</span></div>',
     unsafe_allow_html=True,
 )
 

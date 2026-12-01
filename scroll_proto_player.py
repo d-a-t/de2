@@ -731,14 +731,15 @@ button.full {
         if (master) master.gain.value = (e.target.value / 100) * 0.30;
     });
 
-    setInterval(() => {
+    const timerHost = (() => { try { return window.parent || window; } catch (e) { return window; } })();
+    const sensorTimerId = timerHost.setInterval(() => {
         if (!attachFeedSensor() && (!feedEl || !feedEl.isConnected)) {
             $("sensor-stat").textContent = activeView + " VIEW";
         }
     }, 500);
 
     addLog("Proto ready. Use SELECT*, feed scroll, cards, or SAVE TO MEM.", "ev-info");
-    setInterval(tick, 45);
+    const tickTimerId = timerHost.setInterval(tick, 45);
 
     try {
         const pDoc = window.parent.document;
@@ -812,8 +813,9 @@ button.full {
         window.addEventListener("pagehide", () => {
             pDoc.removeEventListener("pointerdown", onParentPointerDown, { capture: true });
             pDoc.removeEventListener("keydown", onParentKeyDown, { capture: true });
-            updateParentVisualizer(false);
-            if (vizState.raf) window.cancelAnimationFrame(vizState.raf);
+            timerHost.clearInterval(sensorTimerId);
+            timerHost.clearInterval(tickTimerId);
+            stopParentVisualizer();
             if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
         });
     } catch (e) {}
