@@ -827,7 +827,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
     function computeLayerGain(name) {
         if (!layerOn[name]) return 0;
-        const base = name === "pad" ? 0.24 : (name === "melody" ? 0.36 : 0.45);
+        const base = name === "pad" ? 0.30 : (name === "melody" ? 0.56 : 0.65);
         const pct = Math.max(0, Math.min(100, layerVol[name] ?? 100));
         return base * (pct / 100);
     }
@@ -870,7 +870,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
         warmthFilter.frequency.value = 4200;
         warmthFilter.Q.value = 0.5;
         const compressor = context.createDynamicsCompressor();
-        master.gain.value = (Number($("vol").value) / 100) * 0.28;
+        master.gain.value = (Number($("vol").value) / 100) * 0.68;
         master.connect(warmthFilter);
         warmthFilter.connect(compressor);
         compressor.connect(context.destination);
@@ -1524,7 +1524,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     $("lift").addEventListener("input", refreshControls);
     $("smoothing").addEventListener("input", refreshControls);
     $("vol").addEventListener("input", event => {
-        if (ctxState.master) ctxState.master.gain.value = (Number(event.target.value) / 100) * 0.28;
+        if (ctxState.master) ctxState.master.gain.value = (Number(event.target.value) / 100) * 0.68;
         refreshControls();
     });
     function syncReactivityUI() {
@@ -1819,7 +1819,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
         // Reset Master Volume
         $("vol").value = "70";
-        if (ctxState.master) ctxState.master.gain.value = 0.70 * 0.28;
+        if (ctxState.master) ctxState.master.gain.value = 0.70 * 0.68;
 
         // Reset Music & Meter
         if ($("auto-sample")) $("auto-sample").checked = true;

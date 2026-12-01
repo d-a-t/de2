@@ -872,7 +872,9 @@ with c3:
                 '<strong>Audio Evolution (DE2 &rarr; Prototype &rarr; DE3):</strong><br>'
                 '&bull; <b>CASSETTE DECK &amp; SPOTIFY EMBED (DE2):</b> Static pacing via local MP3 cache or Spotify iframe.<br>'
                 '&bull; <b>SCROLL SYNTH (Early Prototype):</b> Unthrottled scroll-velocity-to-tempo synthesis demonstrating erratic BPM spikes during auto-scroll and RSS/SVG fallback layout height shifts.<br>'
-                '&bull; <b>SONIC DECK (DE3 Tuner):</b> Dampened tempo controller with YAML music sheet sampling, 5-layer synth, LFO filter, and interactive comment resonance.'
+                '&bull; <b>SONIC DECK (DE3 Tuner):</b> Dampened tempo controller with YAML music sheet sampling, 5-layer synth, LFO filter, and interactive comment resonance.<br><br>'
+                '<strong>AI Development Disclosure:</strong><br>'
+                'AI assistance was used primarily in building and refining the UI of the software, primarily of the Sonic Deck (tuner layout, floating tooltip drawer, responsive sizing, and Web Audio synth voices), the scrolling feed cards and comments drawer, as well as supporting styling, YAML sheet tooling, and documentation.'
                 '</div>',
                 unsafe_allow_html=True,
             )
