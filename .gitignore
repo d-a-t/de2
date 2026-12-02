@@ -14,7 +14,7 @@ __pycache__/
 
 # Streamlit secrets & local runtime caches
 .streamlit/secrets.toml
-cache/
+
 
 # Environment variables & logs
 .env
